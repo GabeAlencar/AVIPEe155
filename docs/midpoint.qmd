@@ -9,7 +9,10 @@ Additionally, all parts have been ordered and the most important one, our mic, w
 ### Riskiest element update
 The riskiest element of our project has been completed. The FFT shown in “A Tutorial-style Single Cycle Fast Fourier Transform Processor” was modified to fit the UP5K FPGA. It now takes two cycles, because of the synchronous EBRs on the UP5K. In order to control the bit growth without clipping all inputs to seven bits, the outputs of the butterfly multiples are always shifted down by one. This means the final output is divided by 512, which we can use to rescale. This design has been verified in simulation and in hardware. 
 ## FPGA Block Diagrams 
-Block diagrams of the logic on your FPGA
+![fft](images/fft.svg){fig-alt="Block diagram of FFT"}
+![fft_adr_calc](images/fft_adr_calc.svg){fig-alt="Block diagram of fft_adr_calc"}
+![fft_agu](images/fft_agu.svg){fig-alt="Block diagram of fft_agu"}
+
 ## Breadboard Schematics
 Schematics of anything on a breadboard
 
