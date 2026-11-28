@@ -209,6 +209,18 @@ bins as they come out during `READ`, so the next frame can start right away.
 #### fft
 `fft` performs a 2^M point FFT (set to M = 9 for a 512 point FFT) on data that is 2*width bits wide (width = 16 for a 32 bit width). Thus, the fft takes in a 32-bit sample of time-domain data from the ring buffer per cycle for 512 cycles when `load` is triggered and uses a counter to output a 32-bit sample of frequency-domain data per cycle for 512 cycles starting when `fft_agu` asserts `done`. `fft_agu` is the address generation unit that tracks the butterfly index and the level of the FFT, and generates the appropriate addresses which are routed to the two instantiations of `singleport_RAM` by `parity_steer`, which chooses the correct RAM address and write enables such that two values can be written or read in the same cycle. Values from `singleport_RAM` and `fft_twiddleROM`, which generates the twiddle factors needed for an FFT, are the inputs to `fft_butterfly` which performs the mathematical part of the FFT. The values are written back to the same addresses they were read from, routed to the correct RAM banks by `parity_steer`. 
 
+::: {.callout-note collapse="true" title="Testbench waveforms"}
+![Once reset pulses and load is high, the input goes into rd ](images/fpga/fft_testbench-signal_in.png){fig-alt="Questa waveform from 0ps to 5.47 us. Reset pulses once at left and load goes high. rd is an digital increase from 0 to 511"}
+
+![Once done goes high, the output goes into wd and is verified with the expected values generated using a python file. ](images/fpga/fft_testbench-output_correct.png){fig-alt="Questa waveform from 51.237us to 51.319 us. Done stays high and the FFT-outputs are sent to wd, which are checked against values in expected"}
+
+:::
+
+::: {.callout-note collapse="true" title="fft.sv"}
+```{.systemverilog filename="fpga/src/fft.sv" include="../fpga/src/fft.sv"}
+```
+:::
+
 ### spi_frame_tx
 
 `spi_frame_tx` sends each frame to the MCU with the FPGA as the SPI master, in
