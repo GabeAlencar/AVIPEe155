@@ -160,7 +160,7 @@ until all 512 addresses have been written once after reset.
 
 ### fft_controller and fft
 
-`fft_controller` is an FSM that runs the FFT once per frame. On `frame_ready` it
+`fft_controller` is an FSM that runs the FFT once per frame by signaling `fft`. On `frame_ready` it
 resets the FFT, loads the 512 samples from the ring buffer as real inputs,
 starts it, and waits about 4,600 clocks for `done`. It then reads out bins
 X[0] to X[255] one per clock to the output drivers. The input is real, so the
@@ -205,6 +205,9 @@ bins as they come out during `READ`, so the next frame can start right away.
 ```{.systemverilog filename="fpga/src/fft_controller.sv" include="../fpga/src/fft_controller.sv"}
 ```
 :::
+
+#### fft
+`fft` performs a 2^M point FFT (set to M = 9 for a 512 point FFT) on data that is 2*width bits wide (width = 16 for a 32 bit width). Thus, the fft takes in a 32-bit sample of time-domain data from the ring buffer per cycle for 512 cycles when `load` is triggered and uses a counter to output a 32-bit sample of frequency-domain data per cycle for 512 cycles starting when `fft_agu` asserts `done`. `fft_agu` is the address generation unit that tracks the butterfly index and the level of the FFT, and generates the appropriate addresses which are routed to the two instantiations of `singleport_RAM` by `parity_steer`, which chooses the correct RAM address and write enables such that two values can be written or read in the same cycle. Values from `singleport_RAM` and `fft_twiddleROM`, which generates the twiddle factors needed for an FFT, are the inputs to `fft_butterfly` which performs the mathematical part of the FFT. The values are written back to the same addresses they were read from, routed to the correct RAM banks by `parity_steer`. 
 
 ### spi_frame_tx
 
