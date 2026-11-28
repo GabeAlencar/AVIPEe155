@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>FPGA Design – AVIPE</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-172ba59bd5e0b52282274ba0c0cc16fc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">AVIPE</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./proposal.html"> 
+<span class="menu-text">Project Proposal</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./team.html"> 
+<span class="menu-text">Team</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./midpoint.html"> 
+<span class="menu-text">Midpoint Checkoff</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./fpga-design.html" aria-current="page"> 
+<span class="menu-text">FPGA Design</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+    <a href="https://github.com/GabeAlencar/AVIPEe155" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#overview" id="toc-overview" class="nav-link active" data-scroll-target="#overview">Overview</a></li>
+  <li><a href="#modules" id="toc-modules" class="nav-link" data-scroll-target="#modules">Modules</a>
+  <ul class="collapse">
+  <li><a href="#fpga_top" id="toc-fpga_top" class="nav-link" data-scroll-target="#fpga_top">fpga_top</a></li>
+  <li><a href="#i2s_receiver" id="toc-i2s_receiver" class="nav-link" data-scroll-target="#i2s_receiver">i2s_receiver</a></li>
+  <li><a href="#sum_of_3" id="toc-sum_of_3" class="nav-link" data-scroll-target="#sum_of_3">sum_of_3</a></li>
+  <li><a href="#dc_removal" id="toc-dc_removal" class="nav-link" data-scroll-target="#dc_removal">dc_removal</a></li>
+  <li><a href="#ring_buffer" id="toc-ring_buffer" class="nav-link" data-scroll-target="#ring_buffer">ring_buffer</a></li>
+  <li><a href="#fft_controller-and-fft" id="toc-fft_controller-and-fft" class="nav-link" data-scroll-target="#fft_controller-and-fft">fft_controller and fft</a></li>
+  <li><a href="#spi_frame_tx" id="toc-spi_frame_tx" class="nav-link" data-scroll-target="#spi_frame_tx">spi_frame_tx</a></li>
+  </ul></li>
+  <li><a href="#resources-and-timing" id="toc-resources-and-timing" class="nav-link" data-scroll-target="#resources-and-timing">Resources and Timing</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">FPGA Design</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="overview" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<p>The FPGA does the audio work that has to keep up with the microphone in real time. It reads 18-bit samples from the SPH0645 microphone over I2S, adds each group of 3 samples, removes the DC offset, and keeps the last 512 samples in a ring buffer. Every 20 ms it runs a 512-point FFT on those samples and sends the first 256 bins to the MCU over SPI. Every block runs on one 12 MHz clock from the iCE40’s internal oscillator and each block hands the next one a value with a one-clock valid strobe.</p>
+<p>The animation below follows one sample through the chain, from the bits the microphone sends to the frame that goes to the MCU.</p>
+<div class="column-page">
+<div class="avz" id="avz">
+<style>
+.avz { border: 1px solid #dee2e6; border-radius: 10px; padding: 8px 10px 4px; margin: .5rem 0 1.5rem; background: #fff; }
+.avz svg { width: 100%; height: auto; display: block; font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+.avz .mv { transition: transform .7s cubic-bezier(.4,0,.2,1), opacity .5s ease; }
+.avz .snap, .avz .snap * { transition: none !important; }
+.avz .avz-bit { transition: fill .25s; }
+.avz .avz-bit.hot { fill: #2f6fdb; }
+.avz .avz-top, .avz .avz-low { transition: fill .5s, opacity .5s; }
+.avz .pcm .avz-top { opacity: .12; }
+.avz .pcm .avz-low { fill: #2a9d5c; }
+.avz .col { transition: opacity .4s; }
+.avz .strip { transition: stroke .3s, stroke-width .3s; }
+.avz .strip.full { stroke: #2f6fdb; stroke-width: 3; }
+.avz .fft { transition: opacity .3s; opacity: 0; }
+.avz .fft.on { opacity: 1; }
+.avz .lbl { font-size: 15px; fill: #46535f; text-anchor: middle; }
+</style>
+<svg viewbox="0 30 960 190" role="img" aria-label="Animation: each I2S frame from the microphone gives 18 data bits; three 18-bit samples stack and add into one 20-bit sum, which shrinks to a 16-bit sample and drops into a 512-sample frame that goes to the FFT">
+<g><rect class="" x="20" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="avz-bit" x="25" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="30" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="35" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="40" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="45" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="50" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="55" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="60" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="65" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="70" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="75" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="80" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="85" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="90" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="95" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="100" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="105" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="avz-bit" x="110" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="115" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="120" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="125" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="130" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="135" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="140" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="145" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="150" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="155" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="160" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="165" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="170" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="175" y="70" width="4" height="18" rx="1" fill="#c3cad2"></rect><rect class="" x="180" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="185" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="190" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="195" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="200" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="205" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="210" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="215" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="220" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="225" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="230" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="235" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="240" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="245" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="250" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="255" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="260" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="265" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="270" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="275" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="280" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="285" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="290" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="295" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="300" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="305" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="310" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="315" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="320" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="325" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="330" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect><rect class="" x="335" y="70" width="4" height="18" rx="1" fill="#eef1f4"></rect></g>
+<text class="lbl" x="180" y="112">mic: one I2S frame, 64 bits</text>
+<text class="lbl" x="461" y="212">3 samples → 1 sum → 16 bits</text>
+<rect class="strip" x="636" y="58" width="308" height="124" rx="6" fill="#eef1f4" stroke="#c9d0d8" stroke-width="1.5"></rect>
+<line x1="636" y1="120" x2="944" y2="120" stroke="#d5dbe1"></line>
+<g class="cols mv" style="transform-box: view-box; transform-origin: 0 0"></g>
+<text class="lbl" x="790" y="212">frame: 512 samples, every 20 ms</text>
+<text class="fft" x="790" y="48" font-size="16" font-weight="700" fill="#2f6fdb" text-anchor="middle">→ FFT</text>
+<g class="b0 mv" style="transform-box: view-box; transform-origin: 0 0; opacity: 0"><rect x="0" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="9" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="18" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="27" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="36" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="45" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="54" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="63" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="72" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="81" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="90" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="99" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="108" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="117" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="126" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="135" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="144" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="153" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect></g>
+<g class="b1 mv" style="transform-box: view-box; transform-origin: 0 0; opacity: 0"><rect x="0" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="9" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="18" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="27" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="36" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="45" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="54" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="63" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="72" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="81" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="90" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="99" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="108" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="117" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="126" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="135" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="144" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="153" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect></g>
+<g class="b2 mv" style="transform-box: view-box; transform-origin: 0 0; opacity: 0"><rect x="0" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="9" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="18" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="27" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="36" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="45" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="54" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="63" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="72" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="81" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="90" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="99" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="108" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="117" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="126" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="135" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="144" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect><rect x="153" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"></rect></g>
+<g class="sum mv" style="transform-box: view-box; transform-origin: 0 0; opacity: 0"><rect class="avz-top" x="0" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-top" x="9" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-top" x="18" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-top" x="27" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="36" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="45" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="54" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="63" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="72" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="81" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="90" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="99" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="108" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="117" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="126" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="135" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="144" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="153" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="162" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect><rect class="avz-low" x="171" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"></rect></g>
+<rect class="drop mv" x="0" y="0" width="1" height="1" fill="#2a9d5c" style="transform-box: view-box; transform-origin: 0 0; opacity: 0"></rect>
+</svg>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('avz'), NS = 'http://www.w3.org/2000/svg';
+  var bits = root.querySelectorAll('.avz-bit');
+  var bars = [root.querySelector('.b0'), root.querySelector('.b1'), root.querySelector('.b2')];
+  var sum = root.querySelector('.sum'), drop = root.querySelector('.drop');
+  var cols = root.querySelector('.cols'), strip = root.querySelector('.strip'), fft = root.querySelector('.fft');
+  var NCOL = 60, KEEP = 23, PITCH = 5, X0 = 640, MID = 120;   // 60 columns stand for 512 samples; 23 = the 200-sample overlap
+  var amps = [], n = 0;
+  function amp(i) { return 46 * Math.sin(i * 0.42) * (0.55 + 0.45 * Math.sin(i * 0.06)); }
+  function T(el, x, y, sx, sy, op) {
+    el.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + sx + ',' + sy + ')';
+    if (op !== undefined) el.style.opacity = op;
+  }
+  function snap(el, f) { el.classList.add('snap'); f(); void el.getBoundingClientRect(); el.classList.remove('snap'); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function render() {
+    while (cols.firstChild) cols.removeChild(cols.firstChild);
+    amps.forEach(function (a, i) { addCol(i, a); });
+  }
+  function addCol(i, a) {
+    var r = document.createElementNS(NS, 'rect');
+    r.setAttribute('class', 'col'); r.setAttribute('x', X0 + i * PITCH); r.setAttribute('width', PITCH - 1);
+    r.setAttribute('y', a >= 0 ? MID - a : MID); r.setAttribute('height', Math.max(Math.abs(a), 1));
+    r.setAttribute('fill', '#2a9d5c'); cols.appendChild(r); return r;
+  }
+  function push() { var a = amp(n++); amps.push(a); addCol(amps.length - 1, a); }
+  for (var i = 0; i < KEEP; i++) push();
+  async function cycle() {
+    // three I2S frames give three 18-bit samples that stack up
+    for (var k = 0; k < 3; k++) {
+      bits.forEach(function (b) { b.classList.add('hot'); });
+      snap(bars[k], function () { T(bars[k], 25, 71, 5 / 9, 1, 1); });
+      await wait(350);
+      T(bars[k], 380, 58 + 26 * k, 1, 1);
+      await wait(250);
+      bits.forEach(function (b) { b.classList.remove('hot'); });
+      await wait(550);
+    }
+    // they add into one 20-bit sum
+    snap(sum, function () { sum.classList.remove('pcm'); T(sum, 362, 84, 1, 1, 0); });
+    bars.forEach(function (b) { T(b, 380, 84, 1, 1, 0); });
+    T(sum, 362, 84, 1, 1, 1);
+    await wait(900);
+    // the top 4 bits go: 16-bit pcm
+    sum.classList.add('pcm');
+    await wait(800);
+    // it shrinks to one sample and drops into the frame
+    var a = amp(n), x = X0 + amps.length * PITCH;
+    snap(drop, function () { T(drop, 398, 84, 144, 16, 1); });
+    T(sum, 362, 84, 1, 1, 0);
+    T(drop, x, a >= 0 ? MID - a : MID, PITCH - 1, Math.max(Math.abs(a), 1), 1);
+    await wait(750);
+    push(); drop.style.opacity = 0;
+    // more samples arrive the same way until the frame is full
+    while (amps.length < NCOL) { push(); await wait(55); }
+    strip.classList.add('full'); fft.classList.add('on');
+    await wait(1100);
+    strip.classList.remove('full'); fft.classList.remove('on');
+    // keep the newest 200 samples for the next frame
+    var gone = Array.prototype.slice.call(cols.children, 0, NCOL - KEEP);
+    gone.forEach(function (c) { c.style.opacity = 0; });
+    T(cols, -(NCOL - KEEP) * PITCH, 0, 1, 1);
+    await wait(800);
+    amps = amps.slice(NCOL - KEEP);
+    snap(cols, function () { T(cols, 0, 0, 1, 1); render(); });
+    await wait(400);
+  }
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    while (amps.length < NCOL) push();
+    return;
+  }
+  (async function () { while (true) await cycle(); })();
+})();
+</script>
+</div>
+<div class="page-columns page-full">
+<div id="fig-fpga-top" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Block diagram of fpga_top. The SPH0645 microphone sits outside the FPGA on the left: the FPGA sends it bclk and ws, and it sends back sd. Inside fpga_top the blocks run left to right: u_i2s_receiver, u_sum_of_3, u_dc_removal, u_ring_buffer, u_fft_controller with the 512-point fft, and u_spi_frame_tx. The ring buffer sends read_data and frame_ready to the FFT controller, which returns read_index. The FFT controller sends the bins to the SPI driver, which drives spi_sck, spi_mosi and spi_cs_b. u_hsosc makes the 12 MHz clk.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-fpga-top-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
+<img src="images/fpga/bd_fpga_top.svg" class="img-fluid figure-img column-page" alt="Block diagram of fpga_top. The SPH0645 microphone sits outside the FPGA on the left: the FPGA sends it bclk and ws, and it sends back sd. Inside fpga_top the blocks run left to right: u_i2s_receiver, u_sum_of_3, u_dc_removal, u_ring_buffer, u_fft_controller with the 512-point fft, and u_spi_frame_tx. The ring buffer sends read_data and frame_ready to the FFT controller, which returns read_index. The FFT controller sends the bins to the SPI driver, which drives spi_sck, spi_mosi and spi_cs_b. u_hsosc makes the 12 MHz clk.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fpga-top-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Top level, fpga_top. Data flows left to right from the microphone through the FFT to the SPI driver.
+</figcaption>
+</figure>
+</div>
+</div>
+</section>
+<section id="modules" class="level2">
+<h2 class="anchored" data-anchor-id="modules">Modules</h2>
+<section id="fpga_top" class="level3">
+<h3 class="anchored" data-anchor-id="fpga_top">fpga_top</h3>
+<p><code>fpga_top</code> holds the module instances and wires them in a chain. (<code>i2s_receiver</code>, <code>sum_of_3</code>, <code>dc_removal</code>, <code>ring_buffer</code>, <code>fft_controller</code>, and <code>spi_frame_tx</code>)</p>
+<div class="callout callout-style-default callout-note callout-titled" title="fpga_top.sv">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>fpga_top.sv
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/fpga_top.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-filename="fpga/src/fpga_top.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: fpga_top</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/16/26</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   STAGE_SHIFT  - fft scaling, see fft_butterfly. 1 for 16-bit pcm</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *                  (output = FFT / 512).</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"> *   SCK_HALF     - clk cycles per half sck period. 2 gives a 3 MHz sck.</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"> *   CLKS_PER_BIT - clk cycles per UART bit. 16 gives 750 kbaud.</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> fpga_top #(</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> STAGE_SHIFT  = <span class="dv">1</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> SCK_HALF     = <span class="dv">2</span>,</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> CLKS_PER_BIT = <span class="dv">16</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>       reset_b,</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="co">// SPH0645 mic</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>       sd,</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>       bclk,</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>       ws,</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="co">// fft output, SPI master</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>       spi_sck,</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>       spi_mosi,</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>       spi_cs_b,</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>       fft_busy,</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    <span class="co">// fft output to the PC</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>       uart_tx</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>        clk;</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">17</span>:<span class="dv">0</span>] sample;</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>        sample_valid;</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">19</span>:<span class="dv">0</span>] <span class="ot">sum</span>;</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>        sum_valid;</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">15</span>:<span class="dv">0</span>] pcm;</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>        pcm_valid;</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">8</span>:<span class="dv">0</span>]  read_index;</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">15</span>:<span class="dv">0</span>] read_data;</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>        frame_ready;</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>        bin_we, bins_done;</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">7</span>:<span class="dv">0</span>]  bin_addr, frame_num;</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">31</span>:<span class="dv">0</span>] bin_data;</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 48 MHz / 4 = 12 MHz</span></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>    HSOSC #<span class="dt">(.CLKHF_DIV</span>(<span class="st">"0b10"</span>)) u_hsosc <span class="dt">(.CLKHFPU</span>(<span class="bn">1'b1</span>),<span class="dt"> .CLKHFEN</span>(<span class="bn">1'b1</span>),<span class="dt"> .CLKHF</span>(clk));</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- mic to frames ----</span></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>    i2s_receiver #<span class="dt">(.DATA_WIDTH</span>(<span class="dv">18</span>),<span class="dt"> .CHANNEL</span>(<span class="bn">1'b0</span>)) u_i2s_receiver <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .sd</span>(sd),<span class="dt"> .bclk</span>(bclk),<span class="dt"> .ws</span>(ws),<span class="dt"> .sample</span>(sample),<span class="dt"> .sample_valid</span>(sample_valid));</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 46.875 kHz to 15.625 kHz</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>    sum_of_3 #<span class="dt">(.DATA_WIDTH</span>(<span class="dv">18</span>)) u_sum_of_3 <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .sample</span>(sample),<span class="dt"> .sample_valid</span>(sample_valid),<span class="dt"> .sum</span>(<span class="ot">sum</span>),<span class="dt"> .sum_valid</span>(sum_valid));</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>    <span class="co">// remove the DC offset, 16-bit output</span></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>    dc_removal #<span class="dt">(.IN_WIDTH</span>(<span class="dv">20</span>),<span class="dt"> .OUT_WIDTH</span>(<span class="dv">16</span>),<span class="dt"> .AVERAGE_SHIFT</span>(<span class="dv">10</span>)) u_dc_removal <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .sum</span>(<span class="ot">sum</span>),<span class="dt"> .sum_valid</span>(sum_valid),<span class="dt"> .pcm</span>(pcm),<span class="dt"> .pcm_valid</span>(pcm_valid));</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>    <span class="co">// last 512 samples, a new frame every 312 samples</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>    ring_buffer #<span class="dt">(.ADDR_WIDTH</span>(<span class="dv">9</span>),<span class="dt"> .DATA_WIDTH</span>(<span class="dv">16</span>),<span class="dt"> .HOP_SAMPLES</span>(<span class="dv">312</span>)) u_ring_buffer <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .pcm</span>(pcm),<span class="dt"> .pcm_valid</span>(pcm_valid),<span class="dt"> .read_index</span>(read_index),<span class="dt"> .read_data</span>(read_data),<span class="dt"> .frame_ready</span>(frame_ready));</span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- fft ----</span></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>    fft_controller #<span class="dt">(.STAGE_SHIFT</span>(STAGE_SHIFT)) u_fft_controller <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .frame_ready</span>(frame_ready),<span class="dt"> .read_index</span>(read_index),<span class="dt"> .read_data</span>(read_data),<span class="dt"> .bin_we</span>(bin_we),<span class="dt"> .bin_addr</span>(bin_addr),<span class="dt"> .bin_data</span>(bin_data),<span class="dt"> .bins_done</span>(bins_done),<span class="dt"> .frame_num</span>(frame_num),<span class="dt"> .fft_busy</span>(fft_busy));</span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- output drivers ----</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>    spi_frame_tx #<span class="dt">(.STAGE_SHIFT</span>(STAGE_SHIFT),<span class="dt"> .HALF_PERIOD</span>(SCK_HALF)) u_spi_frame_tx <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .we</span>(bin_we),<span class="dt"> .waddr</span>(bin_addr),<span class="dt"> .wdata</span>(bin_data),<span class="dt"> .send</span>(bins_done),<span class="dt"> .frame_num</span>(frame_num),<span class="dt"> .sck</span>(spi_sck),<span class="dt"> .mosi</span>(spi_mosi),<span class="dt"> .cs_b</span>(spi_cs_b));</span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>    uart_frame_tx #<span class="dt">(.STAGE_SHIFT</span>(STAGE_SHIFT),<span class="dt"> .CLKS_PER_BIT</span>(CLKS_PER_BIT)) u_uart_frame_tx <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .we</span>(bin_we),<span class="dt"> .waddr</span>(bin_addr),<span class="dt"> .wdata</span>(bin_data),<span class="dt"> .send</span>(bins_done),<span class="dt"> .frame_num</span>(frame_num),<span class="dt"> .tx</span>(uart_tx));</span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="i2s_receiver" class="level3">
+<h3 class="anchored" data-anchor-id="i2s_receiver">i2s_receiver</h3>
+<p><code>i2s_receiver</code> reads the microphone. It contains <code>i2s_clkgen</code>, which makes the I2S clocks, and <code>i2s_deserializer</code>, which turns the serial bits back into 18-bit samples.</p>
+<section id="i2s-protocol" class="level4">
+<h4 class="anchored" data-anchor-id="i2s-protocol">I2S protocol</h4>
+<p>I2S sends audio over three wires. The FPGA is the master, so it drives the bit clock <code>bclk</code> (12 MHz / 4 = 3 MHz) and the word select <code>ws</code>, and the microphone answers on <code>sd</code>. Each frame is one <code>ws</code> period of 64 <code>bclk</code> periods, called slots: <code>ws</code> is low for slots 0 to 31 (the left channel) and high for 32 to 63 (the right). <code>i2s_clkgen</code> counts these slots with two <code>counter</code>s, so a frame comes every 64 × 333 ns, which sets the sample rate to 46.875 kHz. The SEL pin is tied to GND, so the microphone only talks in the left half. It sends a 24-bit two’s complement word, MSB first, changing <code>sd</code> just after each rising edge of <code>bclk</code>. Only the top 18 bits carry data, and the MSB comes one <code>bclk</code> after <code>ws</code> falls, so it is read in slot 1 and the last data bit in slot 18.</p>
+</section>
+<section id="i2s_deserializer" class="level4">
+<h4 class="anchored" data-anchor-id="i2s_deserializer">i2s_deserializer</h4>
+<p><code>i2s_deserializer</code> is an 18-bit shift register. <code>i2s_clkgen</code> gives it the current <code>slot</code> and a one-clock <code>sample_en</code> pulse in each slot, one <code>clk</code> after <code>bclk</code> falls, when <code>sd</code> has been stable for about 180 ns. The register shifts in <code>sd</code> only when <code>sample_en</code> is high and the slot is 1 to 18 of the left half. Each shift moves the word left and puts the new bit at the bottom, so after slot 18 the register holds the whole sample, and <code>sample_valid</code> pulses for one <code>clk</code>. The shift register is the <code>sample</code> output itself and does not change again until the next frame, so <code>sum_of_3</code> can read it any time before then.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/bd_i2s_receiver.svg" class="img-fluid figure-img" alt="Block diagram of i2s_receiver. u_i2s_clkgen drives the ws and bclk outputs and sends sample_en and slot[5:0] to u_i2s_deserializer, an 18-bit shift register that takes sd and drives sample[17:0] and sample_valid."></p>
+<figcaption>i2s_receiver. i2s_clkgen makes bclk and ws and tells the deserializer when to read sd and which bit it is.</figcaption>
+</figure>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Testbench waveforms">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Testbench waveforms
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/i2s_clkgen_start.png" class="img-fluid figure-img" alt="Questa waveform of clk, reset_b, phase, bclk, sample_en, slot and ws from 0 to 420 ns. After reset_b rises, phase counts 0 to 3, bclk is high for phases 2 and 3, sample_en pulses once per bclk period in phase 0, and slot counts up from 0."></p>
+<figcaption>i2s_clkgen after reset. phase counts 0 to 3, bclk is phase[1], and sample_en pulses in phase 0, one clk after bclk falls.</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/i2s_clkgen_ws.png" class="img-fluid figure-img" alt="Questa waveform of clk, phase, bclk, sample_en, slot and ws from 1140 to 1470 ns. ws rises at the same time bclk falls as slot goes from 31 to 32, and sample_en pulses in the next clk cycle."></p>
+<figcaption>i2s_clkgen at a ws edge. ws changes on the same clk edge where bclk falls, as slot goes from 31 to 32.</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/i2s_receiver_bits.png" class="img-fluid figure-img" alt="Questa waveform of clk, bclk, ws, sd, sample_en, slot and shift from 42.6 to 44.45 microseconds. ws falls as slot goes from 63 to 0. sample_en pulses once per bclk period, one clk after bclk falls, and shift changes from 13462 to 268C4, 0D189, 1A313 and 34627 on those pulses."></p>
+<figcaption>i2s_receiver reading the start of a word. ws falls at the start of slot 0, the microphone model sends the MSB after the next bclk rise, and the shift register takes it in on sample_en in slot 1. The short red marks on sd are where the model drives an unknown value in the window the datasheet allows sd to change.</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/counter_tb.png" class="img-fluid figure-img" alt="Questa waveform of clk, reset_b, enable and count from 0 to 240 ns. count steps 1 through 9, wraps to 0, steps to 3, holds at 3 while enable is low, and returns to 0 when reset_b falls."></p>
+<figcaption>The counter stepping from 0 to 9, wrapping, holding while enable is low, and clearing on reset.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="i2s_receiver.sv, i2s_clkgen.sv, i2s_deserializer.sv, counter.sv">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>i2s_receiver.sv, i2s_clkgen.sv, i2s_deserializer.sv, counter.sv
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/i2s_receiver.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-filename="fpga/src/i2s_receiver.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: i2s_receiver</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/6/26</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   DATA_WIDTH - number of bits kept from each word, starting at the MSB.</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *   CHANNEL    - 0 for the left channel (ws low), 1 for the right (ws high).</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> i2s_receiver #(</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> DATA_WIDTH = <span class="dv">18</span>,</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">bit</span> CHANNEL    = <span class="bn">1'b0</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>              clk,</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>              reset_b,</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>              sd,</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>              bclk,</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>              ws,</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [DATA_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] sample,</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>              sample_valid</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>       sample_en;</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">5</span>:<span class="dv">0</span>] slot;</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="co">// bclk, ws, and the bit timing</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    i2s_clkgen u_i2s_clkgen <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .bclk</span>(bclk),<span class="dt"> .ws</span>(ws),<span class="dt"> .sample_en</span>(sample_en),<span class="dt"> .slot</span>(slot));</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    <span class="co">// serial to parallel</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>    i2s_deserializer #<span class="dt">(.DATA_WIDTH</span>(DATA_WIDTH),<span class="dt"> .CHANNEL</span>(CHANNEL)) u_i2s_deserializer <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .sample_en</span>(sample_en),<span class="dt"> .slot</span>(slot),<span class="dt"> .sd</span>(sd),<span class="dt"> .sample</span>(sample),<span class="dt"> .sample_valid</span>(sample_valid));</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/i2s_clkgen.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-filename="fpga/src/i2s_clkgen.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: i2s_clkgen</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/6/26</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co"> * I2S master clock generator. The FPGA drives the microphone clocks.</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *   bclk = clk / 4  (12 MHz -&gt; 3 MHz)</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co"> *   ws   = bclk / 64 (3 MHz -&gt; 46.875 kHz)</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> i2s_clkgen (</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>       clk,</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>       reset_b,</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>       bclk,</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>       ws,</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>       sample_en,</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [<span class="dv">5</span>:<span class="dv">0</span>] slot</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">1</span>:<span class="dv">0</span>] phase;</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">5</span>:<span class="dv">0</span>] bit_cnt;</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>       bclk_fall;</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>    <span class="co">// clk cycles within one bclk period</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>    counter #<span class="dt">(.WIDTH</span>(<span class="dv">2</span>),<span class="dt"> .MAX</span>(<span class="dv">3</span>)) u_phase_counter <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .enable</span>(<span class="bn">1'b1</span>),<span class="dt"> .count</span>(phase));</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    <span class="co">// bclk falls when phase wraps</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> bclk_fall = (phase == <span class="bn">2'd3</span>);</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>    <span class="co">// bclk periods within one ws frame</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>    counter #<span class="dt">(.WIDTH</span>(<span class="dv">6</span>),<span class="dt"> .MAX</span>(<span class="dv">63</span>)) u_bit_counter <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .enable</span>(bclk_fall),<span class="dt"> .count</span>(bit_cnt));</span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>    <span class="co">// clock outputs</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> bclk = phase[<span class="dv">1</span>];</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> ws   = bit_cnt[<span class="dv">5</span>];</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>    <span class="co">// read SD one clk after bclk falls, in the middle of the time it is stable</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> sample_en = (phase == <span class="bn">2'd0</span>);</span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> slot      = bit_cnt;</span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/i2s_deserializer.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" data-filename="fpga/src/i2s_deserializer.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: i2s_deserializer</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/6/26</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   DATA_WIDTH - number of bits kept from each word, starting at the MSB.</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *   CHANNEL    - 0 for the left channel (ws low), 1 for the right (ws high).</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> i2s_deserializer #(</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> DATA_WIDTH = <span class="dv">18</span>,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">bit</span> CHANNEL    = <span class="bn">1'b0</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>              clk,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>              reset_b,</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>              sample_en,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [<span class="dv">5</span>:<span class="dv">0</span>]        slot,</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>              sd,</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [DATA_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] sample,</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>              sample_valid</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [DATA_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] shift;</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>              in_channel, shift_en, last_bit;</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    <span class="co">// slot is in this channel's half of the frame</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> in_channel = (slot[<span class="dv">5</span>] == CHANNEL);</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    <span class="co">// shift slots 1 to DATA_WIDTH, the last one completes the word</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> shift_en = sample_en &amp; in_channel &amp; (slot[<span class="dv">4</span>:<span class="dv">0</span>] &gt;= <span class="bn">5'd1</span>) &amp; (slot[<span class="dv">4</span>:<span class="dv">0</span>] &lt;= DATA_WIDTH[<span class="dv">4</span>:<span class="dv">0</span>]);</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> last_bit = shift_en &amp; (slot[<span class="dv">4</span>:<span class="dv">0</span>] == DATA_WIDTH[<span class="dv">4</span>:<span class="dv">0</span>]);</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- shift register: holds the finished word until the next frame ----</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span>      (!reset_b) shift &lt;= '<span class="dv">0</span>;</span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> (shift_en) shift &lt;= {shift[DATA_WIDTH<span class="dv">-2</span>:<span class="dv">0</span>], sd};</span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> sample = shift;</span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>    <span class="co">// sample_valid pulses the clk after the last bit is shifted in</span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) sample_valid &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span>          sample_valid &lt;= last_bit;</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/counter.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5" data-filename="fpga/src/counter.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: counter</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/6/26</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   WIDTH - number of bits in the count register.</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *   MAX   - count value at which the counter wraps back to 0.</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co"> * Enabled up-counter that wraps at MAX. Reused from Lab 3.</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> counter #(</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> WIDTH = <span class="dv">24</span>,</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> MAX   = <span class="dv">9</span>_999_999</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>             clk,</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>             reset_b,</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>             enable,</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] count</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) <span class="kw">begin</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>            count &lt;= '<span class="dv">0</span>;</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span> <span class="kw">else</span> <span class="kw">if</span> (enable) <span class="kw">begin</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>            <span class="kw">if</span> (count == MAX[WIDTH<span class="dv">-1</span>:<span class="dv">0</span>])</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>                count &lt;= '<span class="dv">0</span>;</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>            <span class="kw">else</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>                count &lt;= count + <span class="bn">1'b1</span>;</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="sum_of_3" class="level3">
+<h3 class="anchored" data-anchor-id="sum_of_3">sum_of_3</h3>
+<p><code>sum_of_3</code> adds each group of 3 samples into one 20-bit sum, which drops the sample rate from 46.875 kHz to 15.625 kHz. A 512-point FFT then covers 32.8 ms of sound with 30.5 Hz bins up to 7.8 kHz. A <code>counter</code> counts which sample of the group is arriving: the first one loads the running sum and the next two add to it. The sum is 2 bits wider than a sample, so it cannot overflow. Adding the 3 samples acts as a low-pass filter.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="sum_of_3.sv">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>sum_of_3.sv
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/sum_of_3.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6" data-filename="fpga/src/sum_of_3.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: sum_of_3</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/6/26</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   DATA_WIDTH - width of each two's complement input sample.</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> sum_of_3 #(</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> DATA_WIDTH = <span class="dv">18</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                  clk,</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                  reset_b,</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [DATA_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] sample,</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                  sample_valid,</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [DATA_WIDTH+<span class="dv">1</span>:<span class="dv">0</span>] <span class="ot">sum</span>,</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>                  sum_valid</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">localparam</span> <span class="kw">int</span> SUM_WIDTH = DATA_WIDTH + <span class="dv">2</span>;</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">1</span>:<span class="dv">0</span>]           sample_count;  <span class="co">// which sample of the group is next: 0, 1, or 2</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [SUM_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] sample_ext;    <span class="co">// sample sign-extended to the sum width</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [SUM_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] partial_sum;   <span class="co">// sum of the samples so far in this group</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [SUM_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] next_sum;</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>                 last_sample;</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    <span class="co">// counts samples 0, 1, 2 and wraps after the third one</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>    counter #<span class="dt">(.WIDTH</span>(<span class="dv">2</span>),<span class="dt"> .MAX</span>(<span class="dv">2</span>)) u_sample_counter <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .enable</span>(sample_valid),<span class="dt"> .count</span>(sample_count));</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> sample_ext  = {{(SUM_WIDTH-DATA_WIDTH){sample[DATA_WIDTH<span class="dv">-1</span>]}}, sample};</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>    <span class="co">// the first sample of a group starts a new sum</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> next_sum    = (sample_count == <span class="bn">2'd0</span>) ? sample_ext : partial_sum + sample_ext;</span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> last_sample = sample_valid &amp; (sample_count == <span class="bn">2'd2</span>);</span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- running sum: holds the finished sum until the next group starts ----</span></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span>      (!reset_b)     partial_sum &lt;= '<span class="dv">0</span>;</span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> (sample_valid) partial_sum &lt;= next_sum;</span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> <span class="ot">sum</span> = partial_sum;</span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>    <span class="co">// sum_valid pulses the clk after the third sample is added</span></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) sum_valid &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span>          sum_valid &lt;= last_sample;</span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="dc_removal" class="level3">
+<h3 class="anchored" data-anchor-id="dc_removal">dc_removal</h3>
+<p>The microphone output has a DC offset, which would put a large spike in the FFT’s first bin. <code>dc_removal</code> subtracts a slow running average from each sum. On each sample the average moves 1/1024 of the way toward the new value, which is a shift instead of a divide (<code>AVERAGE_SHIFT = 10</code>). The average is kept with 10 extra fraction bits so the small steps are not rounded away. This removes everything below about 2.4 Hz, far under the FFT’s first 30.5 Hz bin. The result is clamped to 16 bits, so a very loud sound clips instead of wrapping around to the opposite sign.</p>
+<p><code>AVERAGE_SHIFT</code> sets how slowly the average moves. <code>average_acc</code> holds the average times 2^10 = 1024, and each sample the block adds the whole <code>difference = sum − average</code> to it, so the average itself only moves by <code>difference</code> / 1024. The steps shrink as the average nears the offset, so it settles in about 0.3 s and the output ends up centered on 0. The shift is a tradeoff: a larger one gives a steadier average that passes even the lowest notes, but takes longer to settle after power-up or a change in offset, and needs a wider <code>average_acc</code>. A smaller one settles faster but starts to cut into the low notes and lets loud sounds pull the average around. 10 settles quickly and still sits far below the FFT’s first 30.5 Hz bin.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Testbench waveforms">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Testbench waveforms
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/dc_removal_tone.png" class="img-fluid figure-img" alt="Questa analog waveform of average and pcm from 0 to 410 microseconds. average curves up from 0 and levels off. pcm is a dense tone whose center starts high and drifts down until it is centered on 0."></p>
+<figcaption>A 500 Hz tone on a DC offset of 20,000. average rises toward the offset while pcm, which starts out sitting on the offset, settles to the tone alone, centered on 0. The testbench sends a sum every 4 clk instead of every 768, so this shows in 410 µs what takes about 0.66 s on the board.</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/dc_removal_samples.png" class="img-fluid figure-img" alt="Questa waveform of clk, sum_valid, sum, average_acc, average, pcm and pcm_valid. Three sum_valid pulses read 393213, -393216 and 12767. pcm becomes 32767, -32768 and 32728."></p>
+<figcaption>Saturation. With the average at −20,000, the largest sum (393,213) clamps to 32,767, the most negative (−393,216) clamps to −32,768, and 12,767 gives 32,728, just under the limit.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="dc_removal.sv">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>dc_removal.sv
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/dc_removal.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7" data-filename="fpga/src/dc_removal.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: dc_removal</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/6/26</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   IN_WIDTH      - width of each two's complement input sum.</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *   OUT_WIDTH     - width of each two's complement output PCM sample.</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="co"> *   AVERAGE_SHIFT - the running average moves 1/2^AVERAGE_SHIFT of the way</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="co"> *                   to each new sample.</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> dc_removal #(</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> IN_WIDTH      = <span class="dv">20</span>,</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> OUT_WIDTH     = <span class="dv">16</span>,</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> AVERAGE_SHIFT = <span class="dv">10</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                       clk,</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                       reset_b,</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> <span class="kw">signed</span> [IN_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] <span class="ot">sum</span>,</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                       sum_valid,</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>        [OUT_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] pcm,</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>                       pcm_valid</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">localparam</span> <span class="kw">int</span> PCM_MAX = <span class="dv">2</span>**(OUT_WIDTH<span class="dv">-1</span>) - <span class="dv">1</span>;</span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">localparam</span> <span class="kw">int</span> PCM_MIN = -(<span class="dv">2</span>**(OUT_WIDTH<span class="dv">-1</span>));</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> <span class="kw">signed</span> [IN_WIDTH+AVERAGE_SHIFT:<span class="dv">0</span>] average_acc;  <span class="co">// running average with AVERAGE_SHIFT fraction bits</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> <span class="kw">signed</span> [IN_WIDTH:<span class="dv">0</span>]               average;      <span class="co">// running average, whole part</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> <span class="kw">signed</span> [IN_WIDTH:<span class="dv">0</span>]               difference;   <span class="co">// sum with the DC removed</span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> average    = average_acc &gt;&gt;&gt; AVERAGE_SHIFT;</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> difference = <span class="ot">sum</span> - average;</span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- running average: moves difference / 2^AVERAGE_SHIFT each sample ----</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span>      (!reset_b)  average_acc &lt;= '<span class="dv">0</span>;</span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> (sum_valid) average_acc &lt;= average_acc + difference;</span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- output: difference clamped to OUT_WIDTH bits ----</span></span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) <span class="kw">begin</span></span>
+<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a>            pcm       &lt;= '<span class="dv">0</span>;</span>
+<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a>            pcm_valid &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span> <span class="kw">else</span> <span class="kw">begin</span></span>
+<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a>            pcm_valid &lt;= sum_valid;</span>
+<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a>            <span class="kw">if</span> (sum_valid)</span>
+<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a>                pcm &lt;= (difference &gt; PCM_MAX) ? OUT_WIDTH'(PCM_MAX) :</span>
+<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a>                       (difference &lt; PCM_MIN) ? OUT_WIDTH'(PCM_MIN) :</span>
+<span id="cb7-50"><a href="#cb7-50" aria-hidden="true" tabindex="-1"></a>                                                difference[OUT_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>];</span>
+<span id="cb7-51"><a href="#cb7-51" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span>
+<span id="cb7-52"><a href="#cb7-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-53"><a href="#cb7-53" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="ring_buffer" class="level3">
+<h3 class="anchored" data-anchor-id="ring_buffer">ring_buffer</h3>
+<p><code>ring_buffer</code> writes every 16-bit sample into a 512 × 16 <code>dual_port_ram</code>, overwriting the oldest one, so it always holds the last 512 samples. Every 312 samples (20 ms) it pulses <code>frame_ready</code>, and <code>fft_controller</code> reads the frame back oldest first through <code>read_index</code>, so each FFT window overlaps the last one by 200 samples. The RAM has separate read and write ports, so the frame can be read while new samples keep arriving. The RAM’s read is registered, which lets Radiant build it from 2 of the UP5K’s block RAMs, and no frame is sent until all 512 addresses have been written once after reset.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Testbench waveforms">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Testbench waveforms
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/ring_buffer_frame.png" class="img-fluid figure-img" alt="Questa waveform of clk, pcm_valid, pcm, write_addr, hop_count, filled, frame_ready, frame_start, read_index and read_data from 24.88 to 25.08 microseconds. write_addr steps 110, 111, 112 and hop_count steps 310, 311, 0. frame_ready pulses for one clk and frame_start changes from 312 to 112. read_index counts 0, 1, 2 and read_data follows one clk later."></p>
+<figcaption>A frame boundary. Sample 623 is written at write_addr 111, hop_count wraps from 311 to 0, and frame_ready pulses with frame_start = 112. read_index 0 then returns sample 112, the oldest one kept, and each later index returns the next sample one clk after it is asked for.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="ring_buffer.sv, dual_port_ram.sv">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>ring_buffer.sv, dual_port_ram.sv
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/ring_buffer.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8" data-filename="fpga/src/ring_buffer.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: ring_buffer</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/6/26</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   ADDR_WIDTH  - number of address bits, so the buffer holds 2**ADDR_WIDTH samples</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *   DATA_WIDTH  - number of bits in each sample.</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co"> *   HOP_SAMPLES - new samples between frames.</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> ring_buffer #(</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> ADDR_WIDTH  = <span class="dv">9</span>,</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> DATA_WIDTH  = <span class="dv">16</span>,</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> HOP_SAMPLES = <span class="dv">312</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                  clk,</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                  reset_b,</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [DATA_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] pcm,</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                  pcm_valid,</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [ADDR_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] read_index,</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [DATA_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] read_data,</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>                  frame_ready</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">localparam</span> <span class="kw">int</span> DEPTH = <span class="dv">2</span>**ADDR_WIDTH;</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [ADDR_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] write_addr;    <span class="co">// where the next sample goes</span></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [ADDR_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] hop_count;     <span class="co">// samples since the last frame boundary</span></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [ADDR_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] frame_start;   <span class="co">// address of the oldest sample in the frame</span></span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [ADDR_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] read_addr;</span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>                  filled;        <span class="co">// DEPTH samples have been written</span></span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>                  last_addr, hop_done;</span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>    <span class="co">// next write address, wraps after the last address</span></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>    counter #<span class="dt">(.WIDTH</span>(ADDR_WIDTH),<span class="dt"> .MAX</span>(DEPTH - <span class="dv">1</span>)) u_write_counter <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .enable</span>(pcm_valid),<span class="dt"> .count</span>(write_addr));</span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>    <span class="co">// samples within one hop</span></span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>    counter #<span class="dt">(.WIDTH</span>(ADDR_WIDTH),<span class="dt"> .MAX</span>(HOP_SAMPLES - <span class="dv">1</span>)) u_hop_counter <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .enable</span>(pcm_valid),<span class="dt"> .count</span>(hop_count));</span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 512 x 16 block RAM</span></span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>    dual_port_ram #<span class="dt">(.ADDR_WIDTH</span>(ADDR_WIDTH),<span class="dt"> .DATA_WIDTH</span>(DATA_WIDTH)) u_dual_port_ram <span class="dt">(.clk</span>(clk),<span class="dt"> .write_en</span>(pcm_valid),<span class="dt"> .write_addr</span>(write_addr),<span class="dt"> .write_data</span>(pcm),<span class="dt"> .read_addr</span>(read_addr),<span class="dt"> .read_data</span>(read_data));</span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> last_addr = (write_addr == DEPTH[ADDR_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] - <span class="bn">1'b1</span>);</span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> hop_done  = pcm_valid &amp; (hop_count == HOP_SAMPLES[ADDR_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] - <span class="bn">1'b1</span>);</span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>    <span class="co">// read_index 0 is the oldest sample of the frame</span></span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> read_addr = frame_start + read_index;</span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- buffer filled flag ----</span></span>
+<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span>      (!reset_b)              filled &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> (pcm_valid &amp; last_addr) filled &lt;= <span class="bn">1'b1</span>;</span>
+<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- frame registers ----</span></span>
+<span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb8-56"><a href="#cb8-56" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) <span class="kw">begin</span></span>
+<span id="cb8-57"><a href="#cb8-57" aria-hidden="true" tabindex="-1"></a>            frame_ready &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb8-58"><a href="#cb8-58" aria-hidden="true" tabindex="-1"></a>            frame_start &lt;= '<span class="dv">0</span>;</span>
+<span id="cb8-59"><a href="#cb8-59" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span> <span class="kw">else</span> <span class="kw">begin</span></span>
+<span id="cb8-60"><a href="#cb8-60" aria-hidden="true" tabindex="-1"></a>            frame_ready &lt;= hop_done &amp; (filled | last_addr);</span>
+<span id="cb8-61"><a href="#cb8-61" aria-hidden="true" tabindex="-1"></a>            <span class="co">// the sample after the one just written is the oldest one kept</span></span>
+<span id="cb8-62"><a href="#cb8-62" aria-hidden="true" tabindex="-1"></a>            <span class="kw">if</span> (hop_done) frame_start &lt;= write_addr + <span class="bn">1'b1</span>;</span>
+<span id="cb8-63"><a href="#cb8-63" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span>
+<span id="cb8-64"><a href="#cb8-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-65"><a href="#cb8-65" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/dual_port_ram.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9" data-filename="fpga/src/dual_port_ram.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: dual_port_ram</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/6/26</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   ADDR_WIDTH - number of address bits, so the RAM holds 2**ADDR_WIDTH words.</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *   DATA_WIDTH - number of bits in each word.</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> dual_port_ram #(</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> ADDR_WIDTH = <span class="dv">9</span>,</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> DATA_WIDTH = <span class="dv">16</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                  clk,</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>                  write_en,</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [ADDR_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] write_addr,</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [DATA_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] write_data,</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [ADDR_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] read_addr,</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [DATA_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] read_data</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [DATA_WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] mem [<span class="dv">0</span>:<span class="dv">2</span>**ADDR_WIDTH<span class="dv">-1</span>];</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- write port ----</span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk)</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (write_en) mem[write_addr] &lt;= write_data;</span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- read port ----</span></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk)</span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>        read_data &lt;= mem[read_addr];</span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="fft_controller-and-fft" class="level3">
+<h3 class="anchored" data-anchor-id="fft_controller-and-fft">fft_controller and fft</h3>
+<p><code>fft_controller</code> is an FSM that runs the FFT once per frame. On <code>frame_ready</code> it resets the FFT, loads the 512 samples from the ring buffer as real inputs, starts it, and waits about 4,600 clocks for <code>done</code>. It then reads out bins X[0] to X[255] one per clock to the output drivers. The input is real, so the other 256 bins are mirror images and are not sent. The FFT itself is described in the riskiest element section: each stage shifts its result down by one bit (<code>STAGE_SHIFT = 1</code>), so the output is the FFT divided by 512 and never overflows.</p>
+<section id="fsm" class="level4">
+<h4 class="anchored" data-anchor-id="fsm">FSM</h4>
+<p><code>fft_controller</code> is a Moore FSM with binary state encoding and a 10-bit counter, <code>cnt</code>, that counts samples while loading and bins while reading. The ring buffer and the FFT RAMs are synchronous, so each read returns its data one clock after the address. To line the two up, the load strobe (<code>load_v</code>) and the FFT write address (<code>load_adr</code>) are delayed one clock behind <code>read_index</code>, which is why <code>LOAD</code> runs for 513 clocks instead of 512. <code>cnt</code> is cleared twice per frame, in <code>FFT_RESET</code> before loading and on <code>done</code> before reading. In between it holds its last value, 512 through <code>START</code> and <code>RUN</code> and 255 through <code>DONE</code> and <code>IDLE</code>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/fft_controller_fsm.svg" class="img-fluid figure-img" alt="State diagram of fft_controller. reset enters IDLE, which loops on not frame_ready. frame_ready goes to FFT_RESET, then LOAD, which loops while cnt is not 512 and goes to START when cnt equals 512. START goes to RUN, which loops until done, then READ, which loops while cnt is not 255 and goes to DONE when cnt equals 255. DONE returns to IDLE."></p>
+<figcaption>fft_controller state diagram. Each state shows the output it drives, and fft_busy is high in every state but IDLE.</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<caption>fft_controller states</caption>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>State</th>
+<th>Datapath action</th>
+<th>Next state</th>
+<th>Outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IDLE</td>
+<td>Waits for the ring buffer</td>
+<td>FFT_RESET if <code>frame_ready</code>, else IDLE</td>
+<td>none</td>
+</tr>
+<tr class="even">
+<td>FFT_RESET</td>
+<td><code>cnt</code> &lt;= 0, resets the FFT</td>
+<td>LOAD</td>
+<td><code>fft_reset</code></td>
+</tr>
+<tr class="odd">
+<td>LOAD</td>
+<td><code>read_index</code> = <code>cnt</code>, <code>cnt</code> &lt;= <code>cnt</code> + 1; one clock later each sample is written into the FFT as {pcm, 0}</td>
+<td>START if <code>cnt == 512</code>, else LOAD</td>
+<td><code>read_index</code>, <code>load_v</code></td>
+</tr>
+<tr class="even">
+<td>START</td>
+<td>Starts the FFT</td>
+<td>RUN</td>
+<td><code>fft_start</code></td>
+</tr>
+<tr class="odd">
+<td>RUN</td>
+<td>The FFT runs its 9 stages; <code>cnt</code> &lt;= 0 on <code>done</code></td>
+<td>READ if <code>done</code>, else RUN</td>
+<td>none</td>
+</tr>
+<tr class="even">
+<td>READ</td>
+<td>X[<code>cnt</code>] comes out of the FFT on <code>bin_data</code>, <code>cnt</code> &lt;= <code>cnt</code> + 1</td>
+<td>DONE if <code>cnt == 255</code>, else READ</td>
+<td><code>bin_we</code>, <code>bin_addr</code> = <code>cnt</code></td>
+</tr>
+<tr class="odd">
+<td>DONE</td>
+<td><code>frame_num</code> &lt;= <code>frame_num</code> + 1</td>
+<td>IDLE</td>
+<td><code>bins_done</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>fft_busy</code> is high in every state but <code>IDLE</code>, so it can trigger a scope for timing. One frame takes about 5,380 clocks, or 0.45 ms at 12 MHz, so the controller is idle for over 97% of each 20 ms hop. The output drivers copy the bins as they come out during <code>READ</code>, so the next frame can start right away.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Testbench waveforms">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Testbench waveforms
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/fpga_top_frame.png" class="img-fluid figure-img" alt="Questa waveform from 39.921 to 39.966 ms. frame_ready pulses once at the left. read_index is an analog ramp from 0 to 511. read_data is an analog tone of about 33 cycles."></p>
+<figcaption>The full chain in fpga_top_tb loading one frame into the FFT. frame_ready pulses, read_index ramps from 0 to 511 over 512 clk, and read_data shows the 512 samples oldest first: a 1 kHz test tone from the microphone model, about 33 cycles in the 32.8 ms window.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="fft_controller.sv">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>fft_controller.sv
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/fft_controller.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10" data-filename="fpga/src/fft_controller.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: fft_controller</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/16/26</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   STAGE_SHIFT - passed to fft. 1 halves every stage so 16-bit pcm never overflows.</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co"> *   1. on frame_ready, reset the fft and copy the 512 samples from the ring</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co"> *      buffer into it, oldest first, as {pcm, 16'h0000} (real, imaginary).</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co"> *   2. start the fft and wait for done (4,607 clk).</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co"> *   3. read out X[0..255] on bin_we / bin_addr / bin_data, one a clk. The</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co"> *      input is real, so X[256..511] are the complex conjugates of these.</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="co"> *   4. pulse bins_done and count the frame.</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> fft_controller #(</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> STAGE_SHIFT = <span class="dv">1</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>        clk,</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>        reset_b,</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>        frame_ready,</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [<span class="dv">8</span>:<span class="dv">0</span>]  read_index,</span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [<span class="dv">15</span>:<span class="dv">0</span>] read_data,</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>        bin_we,</span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [<span class="dv">7</span>:<span class="dv">0</span>]  bin_addr,</span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [<span class="dv">31</span>:<span class="dv">0</span>] bin_data,</span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>        bins_done,</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span> [<span class="dv">7</span>:<span class="dv">0</span>]  frame_num,</span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>        fft_busy</span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">localparam</span> <span class="kw">int</span> N    = <span class="dv">512</span>;</span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">localparam</span> <span class="kw">int</span> BINS = N / <span class="dv">2</span>;</span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">typedef</span> <span class="kw">enum</span> <span class="kw">logic</span> [<span class="dv">2</span>:<span class="dv">0</span>] {IDLE = <span class="bn">3'd0</span>, FFT_RESET = <span class="bn">3'd1</span>, LOAD = <span class="bn">3'd2</span>, START = <span class="bn">3'd3</span>, RUN = <span class="bn">3'd4</span>, READ = <span class="bn">3'd5</span>, DONE = <span class="bn">3'd6</span>} statetype;</span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a>    statetype <span class="ot">state</span>, nextstate;</span>
+<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">9</span>:<span class="dv">0</span>]  cnt;               <span class="co">// sample counter while loading and reading</span></span>
+<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a>    <span class="co">// load pipeline: the ring buffer answers one clk after read_index</span></span>
+<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>        load_v;</span>
+<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">8</span>:<span class="dv">0</span>]  load_adr;</span>
+<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>        fft_reset, fft_start, fft_done;</span>
+<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-46"><a href="#cb10-46" aria-hidden="true" tabindex="-1"></a>    fft #<span class="dt">(.width</span>(<span class="dv">16</span>),<span class="dt"> .M</span>(<span class="dv">9</span>),<span class="dt"> .STAGE_SHIFT</span>(STAGE_SHIFT)) u_fft <span class="dt">(.clk</span>(clk),<span class="dt"> .reset</span>(fft_reset),<span class="dt"> .start</span>(fft_start),<span class="dt"> .load</span>(load_v),<span class="dt"> .rd_adr</span>(load_adr),<span class="dt"> .rd</span>({read_data, <span class="bn">16'h0000</span>}),<span class="dt"> .wd</span>(bin_data),<span class="dt"> .done</span>(fft_done));</span>
+<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-48"><a href="#cb10-48" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- state register ----</span></span>
+<span id="cb10-49"><a href="#cb10-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb10-50"><a href="#cb10-50" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) <span class="ot">state</span> &lt;= IDLE;</span>
+<span id="cb10-51"><a href="#cb10-51" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span>          <span class="ot">state</span> &lt;= nextstate;</span>
+<span id="cb10-52"><a href="#cb10-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-53"><a href="#cb10-53" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- next state logic ----</span></span>
+<span id="cb10-54"><a href="#cb10-54" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_comb</span></span>
+<span id="cb10-55"><a href="#cb10-55" aria-hidden="true" tabindex="-1"></a>        <span class="kw">case</span> (<span class="ot">state</span>)</span>
+<span id="cb10-56"><a href="#cb10-56" aria-hidden="true" tabindex="-1"></a>            IDLE:      nextstate = frame_ready ? FFT_RESET : IDLE;</span>
+<span id="cb10-57"><a href="#cb10-57" aria-hidden="true" tabindex="-1"></a>            FFT_RESET: nextstate = LOAD;</span>
+<span id="cb10-58"><a href="#cb10-58" aria-hidden="true" tabindex="-1"></a>            LOAD:      nextstate = (cnt == <span class="dv">10</span>'(N)) ? START : LOAD;        <span class="co">// the last sample is written this clk</span></span>
+<span id="cb10-59"><a href="#cb10-59" aria-hidden="true" tabindex="-1"></a>            START:     nextstate = RUN;</span>
+<span id="cb10-60"><a href="#cb10-60" aria-hidden="true" tabindex="-1"></a>            RUN:       nextstate = fft_done ? READ : RUN;                 <span class="co">// X[0] is on wd next clk</span></span>
+<span id="cb10-61"><a href="#cb10-61" aria-hidden="true" tabindex="-1"></a>            READ:      nextstate = (cnt == <span class="dv">10</span>'(BINS - <span class="dv">1</span>)) ? DONE : READ;</span>
+<span id="cb10-62"><a href="#cb10-62" aria-hidden="true" tabindex="-1"></a>            DONE:      nextstate = IDLE;</span>
+<span id="cb10-63"><a href="#cb10-63" aria-hidden="true" tabindex="-1"></a>            <span class="kw">default</span>:   nextstate = IDLE;</span>
+<span id="cb10-64"><a href="#cb10-64" aria-hidden="true" tabindex="-1"></a>        <span class="kw">endcase</span></span>
+<span id="cb10-65"><a href="#cb10-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-66"><a href="#cb10-66" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- sample counter: 0 to 512 while loading, 0 to 255 while reading ----</span></span>
+<span id="cb10-67"><a href="#cb10-67" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb10-68"><a href="#cb10-68" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span>      (!reset_b)                                    cnt &lt;= '<span class="dv">0</span>;</span>
+<span id="cb10-69"><a href="#cb10-69" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> (<span class="ot">state</span> == FFT_RESET || (<span class="ot">state</span> == RUN &amp;&amp; fft_done)) cnt &lt;= '<span class="dv">0</span>;</span>
+<span id="cb10-70"><a href="#cb10-70" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> ((<span class="ot">state</span> == LOAD &amp;&amp; cnt != <span class="dv">10</span>'(N)) ||</span>
+<span id="cb10-71"><a href="#cb10-71" aria-hidden="true" tabindex="-1"></a>                 (<span class="ot">state</span> == READ &amp;&amp; cnt != <span class="dv">10</span>'(BINS - <span class="dv">1</span>)))     cnt &lt;= cnt + <span class="bn">1'b1</span>;</span>
+<span id="cb10-72"><a href="#cb10-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-73"><a href="#cb10-73" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- frame counter ----</span></span>
+<span id="cb10-74"><a href="#cb10-74" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb10-75"><a href="#cb10-75" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span>      (!reset_b)       frame_num &lt;= '<span class="dv">0</span>;</span>
+<span id="cb10-76"><a href="#cb10-76" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> (<span class="ot">state</span> == DONE)  frame_num &lt;= frame_num + <span class="bn">1'b1</span>;</span>
+<span id="cb10-77"><a href="#cb10-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-78"><a href="#cb10-78" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- load pipeline ----</span></span>
+<span id="cb10-79"><a href="#cb10-79" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb10-80"><a href="#cb10-80" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) <span class="kw">begin</span></span>
+<span id="cb10-81"><a href="#cb10-81" aria-hidden="true" tabindex="-1"></a>            load_v   &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb10-82"><a href="#cb10-82" aria-hidden="true" tabindex="-1"></a>            load_adr &lt;= '<span class="dv">0</span>;</span>
+<span id="cb10-83"><a href="#cb10-83" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span> <span class="kw">else</span> <span class="kw">begin</span></span>
+<span id="cb10-84"><a href="#cb10-84" aria-hidden="true" tabindex="-1"></a>            load_v   &lt;= (<span class="ot">state</span> == LOAD) &amp; (cnt &lt; <span class="dv">10</span>'(N));</span>
+<span id="cb10-85"><a href="#cb10-85" aria-hidden="true" tabindex="-1"></a>            load_adr &lt;= cnt[<span class="dv">8</span>:<span class="dv">0</span>];</span>
+<span id="cb10-86"><a href="#cb10-86" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span>
+<span id="cb10-87"><a href="#cb10-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-88"><a href="#cb10-88" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- output logic ----</span></span>
+<span id="cb10-89"><a href="#cb10-89" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> read_index = cnt[<span class="dv">8</span>:<span class="dv">0</span>];</span>
+<span id="cb10-90"><a href="#cb10-90" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> fft_reset  = (<span class="ot">state</span> == FFT_RESET) | ~reset_b;</span>
+<span id="cb10-91"><a href="#cb10-91" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> fft_start  = (<span class="ot">state</span> == START);</span>
+<span id="cb10-92"><a href="#cb10-92" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> bin_we     = (<span class="ot">state</span> == READ);</span>
+<span id="cb10-93"><a href="#cb10-93" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> bin_addr   = cnt[<span class="dv">7</span>:<span class="dv">0</span>];</span>
+<span id="cb10-94"><a href="#cb10-94" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> bins_done  = (<span class="ot">state</span> == DONE);</span>
+<span id="cb10-95"><a href="#cb10-95" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> fft_busy   = (<span class="ot">state</span> != IDLE);</span>
+<span id="cb10-96"><a href="#cb10-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-97"><a href="#cb10-97" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="spi_frame_tx" class="level3">
+<h3 class="anchored" data-anchor-id="spi_frame_tx">spi_frame_tx</h3>
+<p><code>spi_frame_tx</code> sends each frame to the MCU with the FPGA as the SPI master, in mode 0 at 3 MHz, MSB first, in 16-bit words. A frame is 514 words: a sync word (<code>A55A</code>), a word with the frame number, and then the real and imaginary parts of X[0] to X[255]. <code>cs_b</code> is low for the whole frame, which takes 2.8 ms of every 20 ms. The driver keeps its own copy of the bins in a <code>dual_port_ram</code>, so the FFT can start on the next frame while this one is still going out. <code>spi_word_tx</code> shifts out each word.</p>
+<section id="fsm-1" class="level4">
+<h4 class="anchored" data-anchor-id="fsm-1">FSM</h4>
+<p><code>spi_frame_tx</code> is a two-state Moore FSM with a 10-bit word counter, <code>word_idx</code>. While the FFT reads out its bins, the driver writes them into its RAM, but only if it was in <code>IDLE</code> when X[0] arrived (the <code>taking</code> flag), so a frame that is still being sent is never overwritten. When <code>send</code> pulses and the frame was taken, it goes to <code>SEND</code>. In <code>SEND</code> it starts a word on <code>spi_word_tx</code> every time that block is not busy and adds one to <code>word_idx</code>. Word 0 is the sync word <code>A55A</code>, word 1 is <code>{frame_num, STAGE_SHIFT}</code>, and for words 2 to 513, <code>word_idx − 2</code> picks the bin (upper bits) and real or imaginary part (lowest bit) from the RAM. After word 513 finishes it goes back to <code>IDLE</code>, which clears <code>word_idx</code>. <code>cs_b</code> comes from a flip-flop set from the next state, so it falls just before the first <code>sck</code> edge and rises just after the last, and the pin cannot glitch.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/spi_frame_tx_fsm.svg" class="img-fluid figure-img" alt="State diagram of spi_frame_tx. reset enters IDLE, where cs_b is 1, which loops while not send and taking. send and taking goes to SEND, where cs_b is 0, which loops while tx_busy or word_idx is not 514, and returns to IDLE when tx_busy is low and word_idx equals 514."></p>
+<figcaption>spi_frame_tx state diagram.</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<caption>spi_frame_tx states</caption>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>State</th>
+<th>Datapath action</th>
+<th>Next state</th>
+<th>Outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IDLE</td>
+<td><code>word_idx</code> &lt;= 0, <code>frame_num</code> is saved for word 1, the RAM takes the bins if <code>taking</code></td>
+<td>SEND if <code>send &amp; taking</code>, else IDLE</td>
+<td><code>cs_b</code> = 1</td>
+</tr>
+<tr class="even">
+<td>SEND</td>
+<td>Starts the next word when <code>spi_word_tx</code> is not busy, <code>word_idx</code> &lt;= <code>word_idx</code> + 1 per word</td>
+<td>IDLE if <code>!tx_busy &amp; word_idx == 514</code>, else SEND</td>
+<td><code>cs_b</code> = 0, <code>tx_start</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>spi_word_tx</code> sends one 16-bit word. On <code>start</code> it loads the word into a shift register and sets <code>busy</code>, and <code>sdo</code> is always the register’s MSB. A counter <code>div</code> counts 2 <code>clk</code> for each half of <code>sck</code> (<code>HALF_PERIOD = 2</code>). After the first half <code>sck</code> rises, which is when the MCU reads the bit, and after the second half <code>sck</code> falls and the register shifts the next bit onto <code>sdo</code>. <code>bits_left</code> counts down from 16, and <code>busy</code> drops after the last falling edge. Each bit takes 4 <code>clk</code>, so <code>sck</code> runs at 3 MHz, and a word takes 64 <code>clk</code> plus one idle <code>clk</code> before the next starts, about 2.8 ms for the whole frame.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="SPI oscilloscope captures">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>SPI oscilloscope captures
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-11" class="callout-11-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/spi_scope_frame.png" class="img-fluid figure-img" alt="Keysight oscilloscope capture of CS, SCLK, SDO and FFT_BUSY over about 3.9 ms. CS goes low for one long pulse while SCLK and SDO toggle densely, and FFT_BUSY is high just before CS falls. Measurements: positive pulse count on SCLK 8.224k, negative width of CS 2.8584 ms, positive width of FFT_BUSY 467.76 microseconds."></p>
+<figcaption>One whole frame on the board. CS (yellow) is low for 2.858 ms, and SCLK (green) has 8,224 pulses, 514 words × 16 bits, as expected. FFT_BUSY (pink) is high for 468 µs while the FFT runs, and the frame starts as soon as it ends.</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/fpga/spi_scope_start.png" class="img-fluid figure-img" alt="Keysight oscilloscope capture of CS, SCLK, SDO and FFT_BUSY over 20 microseconds, annotated. CS falls, then SCLK sends 51 pulses in groups of 16. The bit read at each rising edge is written under SDO, and a bracket marks the first word, the A55A sync word."></p>
+<figcaption>The start of a frame, zoomed in, with the bits read at each rising edge of SCLK written under SDO (MOSI). The first word is the sync word A55A.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="spi_frame_tx.sv, spi_word_tx.sv">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-12-contents" aria-controls="callout-12" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>spi_frame_tx.sv, spi_word_tx.sv
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-12" class="callout-12-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/spi_frame_tx.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11" data-filename="fpga/src/spi_frame_tx.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: spi_frame_tx</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/16/26</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   STAGE_SHIFT - sent in the frame header, see fft_controller.</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *   HALF_PERIOD - clk cycles per half sck period. 2 gives 12 MHz / 4 = 3 MHz.</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="co"> * SPI driver for the fft output. Keeps its own copy of X[0..255] and sends</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="co"> * each frame as an SPI master in mode 0 (sck idles low, the receiver reads</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="co"> * mosi on the rising edge of sck), 16-bit words, MSB first, with cs_b low</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="co"> * for the whole frame:</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> spi_frame_tx #(</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> STAGE_SHIFT = <span class="dv">1</span>,</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> HALF_PERIOD = <span class="dv">2</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>        clk,</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>        reset_b,</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>        we,</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [<span class="dv">7</span>:<span class="dv">0</span>]  waddr,</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [<span class="dv">31</span>:<span class="dv">0</span>] wdata,</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>        send,</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [<span class="dv">7</span>:<span class="dv">0</span>]  frame_num,</span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>        sck,</span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>        mosi,</span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>        cs_b</span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">localparam</span> <span class="kw">int</span> WORDS = <span class="dv">514</span>;</span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">typedef</span> <span class="kw">enum</span> <span class="kw">logic</span> {IDLE = <span class="bn">1'b0</span>, SEND = <span class="bn">1'b1</span>} statetype;</span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>    statetype <span class="ot">state</span>, nextstate;</span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>        taking;            <span class="co">// this frame is being written into the buffer</span></span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">9</span>:<span class="dv">0</span>]  word_idx;          <span class="co">// next word to send</span></span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">9</span>:<span class="dv">0</span>]  bin_off;</span>
+<span id="cb11-39"><a href="#cb11-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">7</span>:<span class="dv">0</span>]  <span class="ot">num</span>;</span>
+<span id="cb11-40"><a href="#cb11-40" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">15</span>:<span class="dv">0</span>] word;</span>
+<span id="cb11-41"><a href="#cb11-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="dv">31</span>:<span class="dv">0</span>] rdata;</span>
+<span id="cb11-42"><a href="#cb11-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>        tx_start, tx_busy;</span>
+<span id="cb11-43"><a href="#cb11-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-44"><a href="#cb11-44" aria-hidden="true" tabindex="-1"></a>    <span class="co">// X[0..255]; written only while idle, read one clk after the address</span></span>
+<span id="cb11-45"><a href="#cb11-45" aria-hidden="true" tabindex="-1"></a>    dual_port_ram #<span class="dt">(.ADDR_WIDTH</span>(<span class="dv">8</span>),<span class="dt"> .DATA_WIDTH</span>(<span class="dv">32</span>)) u_buf <span class="dt">(.clk</span>(clk),<span class="dt"> .write_en</span>(we &amp; (waddr == <span class="bn">8'd0</span> ? <span class="ot">state</span> == IDLE : taking)),<span class="dt"> .write_addr</span>(waddr),<span class="dt"> .write_data</span>(wdata),<span class="dt"> .read_addr</span>(bin_off[<span class="dv">8</span>:<span class="dv">1</span>]),<span class="dt"> .read_data</span>(rdata));</span>
+<span id="cb11-46"><a href="#cb11-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-47"><a href="#cb11-47" aria-hidden="true" tabindex="-1"></a>    spi_word_tx #<span class="dt">(.WIDTH</span>(<span class="dv">16</span>),<span class="dt"> .HALF_PERIOD</span>(HALF_PERIOD)) u_spi_word_tx <span class="dt">(.clk</span>(clk),<span class="dt"> .reset_b</span>(reset_b),<span class="dt"> .start</span>(tx_start),<span class="dt"> .data</span>(word),<span class="dt"> .busy</span>(tx_busy),<span class="dt"> .sck</span>(sck),<span class="dt"> .sdo</span>(mosi));</span>
+<span id="cb11-48"><a href="#cb11-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-49"><a href="#cb11-49" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- word to send ----</span></span>
+<span id="cb11-50"><a href="#cb11-50" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> bin_off = word_idx - <span class="bn">10'd2</span>;                   <span class="co">// bin_off[9:1] is k, bin_off[0] picks re/im</span></span>
+<span id="cb11-51"><a href="#cb11-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-52"><a href="#cb11-52" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_comb</span></span>
+<span id="cb11-53"><a href="#cb11-53" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span>      (word_idx == <span class="bn">10'd0</span>) word = <span class="bn">16'hA55A</span>;</span>
+<span id="cb11-54"><a href="#cb11-54" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> (word_idx == <span class="bn">10'd1</span>) word = {<span class="ot">num</span>, <span class="dv">8</span>'(STAGE_SHIFT)};</span>
+<span id="cb11-55"><a href="#cb11-55" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> (bin_off[<span class="dv">0</span>])        word = rdata[<span class="dv">15</span>:<span class="dv">0</span>];      <span class="co">// im</span></span>
+<span id="cb11-56"><a href="#cb11-56" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span>                        word = rdata[<span class="dv">31</span>:<span class="dv">16</span>];     <span class="co">// re</span></span>
+<span id="cb11-57"><a href="#cb11-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-58"><a href="#cb11-58" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- state register ----</span></span>
+<span id="cb11-59"><a href="#cb11-59" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb11-60"><a href="#cb11-60" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) <span class="ot">state</span> &lt;= IDLE;</span>
+<span id="cb11-61"><a href="#cb11-61" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span>          <span class="ot">state</span> &lt;= nextstate;</span>
+<span id="cb11-62"><a href="#cb11-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-63"><a href="#cb11-63" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- next state logic ----</span></span>
+<span id="cb11-64"><a href="#cb11-64" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_comb</span></span>
+<span id="cb11-65"><a href="#cb11-65" aria-hidden="true" tabindex="-1"></a>        <span class="kw">case</span> (<span class="ot">state</span>)</span>
+<span id="cb11-66"><a href="#cb11-66" aria-hidden="true" tabindex="-1"></a>            IDLE:    nextstate = (send &amp;&amp; taking) ? SEND : IDLE;</span>
+<span id="cb11-67"><a href="#cb11-67" aria-hidden="true" tabindex="-1"></a>            SEND:    nextstate = (!tx_busy &amp;&amp; word_idx == <span class="dv">10</span>'(WORDS)) ? IDLE : SEND;</span>
+<span id="cb11-68"><a href="#cb11-68" aria-hidden="true" tabindex="-1"></a>            <span class="kw">default</span>: nextstate = IDLE;</span>
+<span id="cb11-69"><a href="#cb11-69" aria-hidden="true" tabindex="-1"></a>        <span class="kw">endcase</span></span>
+<span id="cb11-70"><a href="#cb11-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-71"><a href="#cb11-71" aria-hidden="true" tabindex="-1"></a>    <span class="co">// start the next word as soon as the last one is out. The buffer read for</span></span>
+<span id="cb11-72"><a href="#cb11-72" aria-hidden="true" tabindex="-1"></a>    <span class="co">// it finishes long before, since a word takes 4 * HALF_PERIOD * 16 clk.</span></span>
+<span id="cb11-73"><a href="#cb11-73" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> tx_start = (<span class="ot">state</span> == SEND) &amp; ~tx_busy &amp; (word_idx != <span class="dv">10</span>'(WORDS));</span>
+<span id="cb11-74"><a href="#cb11-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-75"><a href="#cb11-75" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- take a frame only if idle when X[0] arrives ----</span></span>
+<span id="cb11-76"><a href="#cb11-76" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb11-77"><a href="#cb11-77" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span>      (!reset_b)            taking &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb11-78"><a href="#cb11-78" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> (we &amp;&amp; waddr == <span class="bn">8'd0</span>) taking &lt;= (<span class="ot">state</span> == IDLE);</span>
+<span id="cb11-79"><a href="#cb11-79" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> (send)                taking &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb11-80"><a href="#cb11-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-81"><a href="#cb11-81" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- word counter and frame number ----</span></span>
+<span id="cb11-82"><a href="#cb11-82" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb11-83"><a href="#cb11-83" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) <span class="kw">begin</span></span>
+<span id="cb11-84"><a href="#cb11-84" aria-hidden="true" tabindex="-1"></a>            word_idx &lt;= '<span class="dv">0</span>;</span>
+<span id="cb11-85"><a href="#cb11-85" aria-hidden="true" tabindex="-1"></a>            <span class="ot">num</span>      &lt;= '<span class="dv">0</span>;</span>
+<span id="cb11-86"><a href="#cb11-86" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span> <span class="kw">else</span> <span class="kw">if</span> (<span class="ot">state</span> == IDLE) <span class="kw">begin</span></span>
+<span id="cb11-87"><a href="#cb11-87" aria-hidden="true" tabindex="-1"></a>            word_idx &lt;= '<span class="dv">0</span>;</span>
+<span id="cb11-88"><a href="#cb11-88" aria-hidden="true" tabindex="-1"></a>            <span class="ot">num</span>      &lt;= frame_num;</span>
+<span id="cb11-89"><a href="#cb11-89" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span> <span class="kw">else</span> <span class="kw">if</span> (tx_start)</span>
+<span id="cb11-90"><a href="#cb11-90" aria-hidden="true" tabindex="-1"></a>            word_idx &lt;= word_idx + <span class="bn">1'b1</span>;</span>
+<span id="cb11-91"><a href="#cb11-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-92"><a href="#cb11-92" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ---- output logic: cs_b from a flop so the pin never glitches ----</span></span>
+<span id="cb11-93"><a href="#cb11-93" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb11-94"><a href="#cb11-94" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) cs_b &lt;= <span class="bn">1'b1</span>;</span>
+<span id="cb11-95"><a href="#cb11-95" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span>          cs_b &lt;= (nextstate == IDLE);</span>
+<span id="cb11-96"><a href="#cb11-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-97"><a href="#cb11-97" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>fpga/src/spi_word_tx.sv</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12" data-filename="fpga/src/spi_word_tx.sv"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Module: spi_word_tx</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co"> * Author: Gabe Alencar gmenendezdealencar@g.hmc.edu</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * Date:   11/10/26</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * Parameters:</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="co"> *   WIDTH       - bits per word.</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co"> *   HALF_PERIOD - clk cycles per half sck period. 4 gives 12 MHz / 8 = 1.5 MHz.</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="co"> * Sends one word as an SPI master in mode 0 (sck idles low, data is read</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="co"> * on the rising edge of sck), MSB first. </span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> spi_word_tx #(</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> WIDTH       = <span class="dv">16</span>,</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">parameter</span> <span class="kw">int</span> HALF_PERIOD = <span class="dv">4</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>) (</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>             clk,</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>             reset_b,</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span>             <span class="ot">start</span>,</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">input</span>  <span class="kw">logic</span> [WIDTH<span class="dv">-1</span>:<span class="dv">0</span>] <span class="ot">data</span>,</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>             busy,</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>             sck,</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">output</span> <span class="kw">logic</span>             sdo</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [WIDTH<span class="dv">-1</span>:<span class="dv">0</span>]               shift;</span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="kw">$clog2</span>(WIDTH+<span class="dv">1</span>)-<span class="dv">1</span>:<span class="dv">0</span>]     bits_left;</span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span> [<span class="kw">$clog2</span>(HALF_PERIOD)-<span class="dv">1</span>:<span class="dv">0</span>] div;      <span class="co">// clk cycles within one half period</span></span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">logic</span>                           half_done;</span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> half_done = (div == HALF_PERIOD[<span class="kw">$clog2</span>(HALF_PERIOD)-<span class="dv">1</span>:<span class="dv">0</span>] - <span class="bn">1'b1</span>);</span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">assign</span> sdo       = shift[WIDTH<span class="dv">-1</span>];</span>
+<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">always_ff</span> @(<span class="kw">posedge</span> clk, <span class="kw">negedge</span> reset_b)</span>
+<span id="cb12-35"><a href="#cb12-35" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> (!reset_b) <span class="kw">begin</span></span>
+<span id="cb12-36"><a href="#cb12-36" aria-hidden="true" tabindex="-1"></a>            busy      &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb12-37"><a href="#cb12-37" aria-hidden="true" tabindex="-1"></a>            sck       &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb12-38"><a href="#cb12-38" aria-hidden="true" tabindex="-1"></a>            shift     &lt;= '<span class="dv">0</span>;</span>
+<span id="cb12-39"><a href="#cb12-39" aria-hidden="true" tabindex="-1"></a>            bits_left &lt;= '<span class="dv">0</span>;</span>
+<span id="cb12-40"><a href="#cb12-40" aria-hidden="true" tabindex="-1"></a>            div       &lt;= '<span class="dv">0</span>;</span>
+<span id="cb12-41"><a href="#cb12-41" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span> <span class="kw">else</span> <span class="kw">if</span> (!busy) <span class="kw">begin</span></span>
+<span id="cb12-42"><a href="#cb12-42" aria-hidden="true" tabindex="-1"></a>            div &lt;= '<span class="dv">0</span>;</span>
+<span id="cb12-43"><a href="#cb12-43" aria-hidden="true" tabindex="-1"></a>            sck &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb12-44"><a href="#cb12-44" aria-hidden="true" tabindex="-1"></a>            <span class="kw">if</span> (<span class="ot">start</span>) <span class="kw">begin</span></span>
+<span id="cb12-45"><a href="#cb12-45" aria-hidden="true" tabindex="-1"></a>                busy      &lt;= <span class="bn">1'b1</span>;</span>
+<span id="cb12-46"><a href="#cb12-46" aria-hidden="true" tabindex="-1"></a>                shift     &lt;= <span class="ot">data</span>;</span>
+<span id="cb12-47"><a href="#cb12-47" aria-hidden="true" tabindex="-1"></a>                bits_left &lt;= WIDTH[<span class="kw">$clog2</span>(WIDTH+<span class="dv">1</span>)-<span class="dv">1</span>:<span class="dv">0</span>];</span>
+<span id="cb12-48"><a href="#cb12-48" aria-hidden="true" tabindex="-1"></a>            <span class="kw">end</span></span>
+<span id="cb12-49"><a href="#cb12-49" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span> <span class="kw">else</span> <span class="kw">begin</span></span>
+<span id="cb12-50"><a href="#cb12-50" aria-hidden="true" tabindex="-1"></a>            div &lt;= half_done ? '<span class="dv">0</span> : div + <span class="bn">1'b1</span>;</span>
+<span id="cb12-51"><a href="#cb12-51" aria-hidden="true" tabindex="-1"></a>            <span class="kw">if</span> (half_done) <span class="kw">begin</span></span>
+<span id="cb12-52"><a href="#cb12-52" aria-hidden="true" tabindex="-1"></a>                <span class="kw">if</span> (!sck) <span class="kw">begin</span></span>
+<span id="cb12-53"><a href="#cb12-53" aria-hidden="true" tabindex="-1"></a>                    sck &lt;= <span class="bn">1'b1</span>;                    <span class="co">// receiver reads sdo here</span></span>
+<span id="cb12-54"><a href="#cb12-54" aria-hidden="true" tabindex="-1"></a>                <span class="kw">end</span> <span class="kw">else</span> <span class="kw">begin</span></span>
+<span id="cb12-55"><a href="#cb12-55" aria-hidden="true" tabindex="-1"></a>                    sck       &lt;= <span class="bn">1'b0</span>;              <span class="co">// next bit goes out</span></span>
+<span id="cb12-56"><a href="#cb12-56" aria-hidden="true" tabindex="-1"></a>                    shift     &lt;= shift &lt;&lt; <span class="dv">1</span>;</span>
+<span id="cb12-57"><a href="#cb12-57" aria-hidden="true" tabindex="-1"></a>                    bits_left &lt;= bits_left - <span class="bn">1'b1</span>;</span>
+<span id="cb12-58"><a href="#cb12-58" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">if</span> (bits_left == <span class="dv">1</span>) busy &lt;= <span class="bn">1'b0</span>;</span>
+<span id="cb12-59"><a href="#cb12-59" aria-hidden="true" tabindex="-1"></a>                <span class="kw">end</span></span>
+<span id="cb12-60"><a href="#cb12-60" aria-hidden="true" tabindex="-1"></a>            <span class="kw">end</span></span>
+<span id="cb12-61"><a href="#cb12-61" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span>
+<span id="cb12-62"><a href="#cb12-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-63"><a href="#cb12-63" aria-hidden="true" tabindex="-1"></a><span class="kw">endmodule</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</section>
+</section>
+<section id="resources-and-timing" class="level2">
+<h2 class="anchored" data-anchor-id="resources-and-timing">Resources and Timing</h2>
+<p>The design uses 1,204 of the 5,280 LUTs (23%), 12 of the 30 block RAMs, and 4 of the 8 DSP blocks, which do the FFT’s complex multiply. It meets timing at 12 MHz, and the slowest path, inside the FFT, has 1.05 ns of slack.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/gabealencar\.github\.io\/AVIPEe155\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

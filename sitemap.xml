@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
+    <loc>https://gabealencar.github.io/AVIPEe155/fpga-design.html</loc>
+    <lastmod>2026-11-19T18:23:47.799Z</lastmod>
+  </url>
+  <url>
     <loc>https://gabealencar.github.io/AVIPEe155/team.html</loc>
-    <lastmod>2026-11-04T02:58:57.324Z</lastmod>
+    <lastmod>2026-11-03T17:45:14.995Z</lastmod>
   </url>
   <url>
     <loc>https://gabealencar.github.io/AVIPEe155/proposal.html</loc>
-    <lastmod>2026-11-04T21:46:58.323Z</lastmod>
+    <lastmod>2026-11-17T03:01:14.180Z</lastmod>
+  </url>
+  <url>
+    <loc>https://gabealencar.github.io/AVIPEe155/midpoint.html</loc>
+    <lastmod>2026-11-19T18:24:13.378Z</lastmod>
   </url>
 </urlset>
