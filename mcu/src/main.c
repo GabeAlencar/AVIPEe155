@@ -129,12 +129,12 @@ int main(void) {
     printf("FW %s, LUT %s\n", info.fw_version, info.lut_version);
 
 #if SHOW_IMAGE
-    it8951_draw(plot_render_image_band, EPD_MODE_GC16);
+    if (!it8951_draw(plot_render_image_band, EPD_MODE_GC16)) restart("image");
     printf("image drawn\n");
     while (1);
 #elif TEST_SCREEN_ONLY
     uint32_t t = micros();
-    it8951_draw(plot_render_test_band, EPD_MODE_GC16);
+    if (!it8951_draw(plot_render_test_band, EPD_MODE_GC16)) restart("test screen");
     printf("test screen drawn in %u ms\n", (unsigned)((micros() - t) / 1000));
     while (1);
 #elif SPECTROGRAM

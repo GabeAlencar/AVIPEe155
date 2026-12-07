@@ -21,6 +21,12 @@
 #include "timing.h"
 
 // ---- commands ----
+// ---- preambles: the first word of every SPI transaction ----
+#define PRE_CMD            0x6000
+#define PRE_WRITE          0x0000
+#define PRE_READ           0x1000
+#define DUMMY              0x0000   // sent while reading
+
 #define CMD_SYS_RUN        0x0001
 #define CMD_REG_RD         0x0010
 #define CMD_REG_WR         0x0011
@@ -50,24 +56,17 @@ static int      timed_out;
 
 // ---- low level ----
 
-static void pin_af(int pin, int af) {
-    GPIO_TypeDef *port = gpioPinToBase(pin);
-    int n = gpioPinOffset(pin);
-    pinMode(pin, GPIO_ALT);
-    port->AFR[n >> 3] &= ~(0xFu << (4 * (n & 7)));
-    port->AFR[n >> 3] |= (uint32_t)af << (4 * (n & 7));
-    port->OSPEEDR |= 3u << (2 * n);
-}
-
 static void spi_init(void) {
     gpioEnable(GPIO_PORT_A);
     gpioEnable(GPIO_PORT_B);
     RCC->APB2ENR |= RCC_APB2ENR_SPI1EN;
     RCC->AHB1ENR |= RCC_AHB1ENR_DMA1EN;
 
-    pin_af(EPD_SCK, 5);
-    pin_af(EPD_MISO, 5);
-    pin_af(EPD_MOSI, 5);
+    pinAltFunction(EPD_SCK, EPD_SPI_AF);
+    pinAltFunction(EPD_MISO, EPD_SPI_AF);
+    pinAltFunction(EPD_MOSI, EPD_SPI_AF);
+    pinSpeedHigh(EPD_SCK);
+    pinSpeedHigh(EPD_MOSI);
 
     digitalWrite(EPD_CS, 1);
     pinMode(EPD_CS, GPIO_OUTPUT);
@@ -79,12 +78,12 @@ static void spi_init(void) {
     pinResistor(EPD_HRDY, GPIO_PULL_DOWN);
 
     // master, mode 0, MSB first, software NSS held high, 16-bit words
-    SPI1->CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI | ((uint32_t)EPD_SPI_BR << SPI_CR1_BR_Pos);
-    SPI1->CR2 = 0xFu << SPI_CR2_DS_Pos;
+    SPI1->CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI | _VAL2FLD(SPI_CR1_BR, EPD_SPI_BR);
+    SPI1->CR2 = _VAL2FLD(SPI_CR2_DS, 0xF);
     SPI1->CR1 |= SPI_CR1_SPE;
 
     // DMA1 channel 3 (request 1 = SPI1_TX): memory to SPI1->DR, 16-bit
-    DMA1_CSELR->CSELR = (DMA1_CSELR->CSELR & ~DMA_CSELR_C3S) | (1u << DMA_CSELR_C3S_Pos);
+    DMA1_CSELR->CSELR = (DMA1_CSELR->CSELR & ~DMA_CSELR_C3S) | _VAL2FLD(DMA_CSELR_C3S, 1);
     DMA1_Channel3->CCR  = 0;
     DMA1_Channel3->CPAR = (uint32_t)&SPI1->DR;
     DMA1_Channel3->CCR  = DMA_CCR_DIR | DMA_CCR_MINC | DMA_CCR_PSIZE_0 | DMA_CCR_MSIZE_0;
@@ -121,7 +120,7 @@ static void cs_high(void) { digitalWrite(EPD_CS, 1); }
 static void write_cmd(uint16_t cmd) {
     wait_ready();
     cs_low();
-    xfer(0x6000);
+    xfer(PRE_CMD);
     wait_ready();
     xfer(cmd);
     cs_high();
@@ -130,7 +129,7 @@ static void write_cmd(uint16_t cmd) {
 static void write_data(uint16_t d) {
     wait_ready();
     cs_low();
-    xfer(0x0000);
+    xfer(PRE_WRITE);
     wait_ready();
     xfer(d);
     cs_high();
@@ -139,11 +138,11 @@ static void write_data(uint16_t d) {
 static void read_data(uint16_t *buf, int n) {
     wait_ready();
     cs_low();
-    xfer(0x1000);
+    xfer(PRE_READ);
     wait_ready();
-    xfer(0);                        // dummy word
+    xfer(DUMMY);                    // dummy word
     wait_ready();
-    for (int i = 0; i < n; i++) buf[i] = xfer(0);
+    for (int i = 0; i < n; i++) buf[i] = xfer(DUMMY);
     cs_high();
 }
 
@@ -223,7 +222,7 @@ int it8951_draw_area_flags(int x, int y, int w, int h, band_fn draw_band, int mo
         if (n_next > rows) n_next = rows;
         wait_ready();
         cs_low();
-        xfer(0x0000);
+        xfer(PRE_WRITE);
         wait_ready();
         dma_start(bufs[cur], n * stride / 2);
         if (n_next > 0) draw_band(bufs[cur ^ 1], y0 + n, n_next);

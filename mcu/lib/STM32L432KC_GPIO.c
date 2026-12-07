@@ -105,6 +105,24 @@ void pinResistor(int gpio_pin, int setting) {
 	}
 }
 
+void pinAltFunction(int gpio_pin, int af) {
+	GPIO_TypeDef * GPIO_PORT_PTR = gpioPinToBase(gpio_pin);
+	int pin_offset = gpioPinOffset(gpio_pin);
+
+	pinMode(gpio_pin, GPIO_ALT);
+	// AFR[0] holds pins 0-7, AFR[1] pins 8-15, 4 bits each
+	GPIO_PORT_PTR->AFR[pin_offset >> 3] &= ~(0xFu << 4*(pin_offset & 7));
+	GPIO_PORT_PTR->AFR[pin_offset >> 3] |= ((uint32_t)af & 0xFu) << 4*(pin_offset & 7);
+}
+
+void pinSpeedHigh(int gpio_pin) {
+	GPIO_TypeDef * GPIO_PORT_PTR = gpioPinToBase(gpio_pin);
+	int pin_offset = gpioPinOffset(gpio_pin);
+
+	// OSPEEDR: 11 very high speed
+	GPIO_PORT_PTR->OSPEEDR |= (3u << 2*pin_offset);
+}
+
 int digitalRead(int gpio_pin) {
 	// Get pointer to base address of the corresponding GPIO pin and pin offset
 	GPIO_TypeDef * GPIO_PORT_PTR = gpioPinToBase(gpio_pin);

@@ -97,6 +97,13 @@ GPIO_TypeDef * gpioPinToBase(int gpio_pin);
 
 void pinResistor(int pin, int setting);
 
+// Alternate function af (0..15, see the datasheet's AF table) on a pin;
+// also sets the pin to GPIO_ALT.
+void pinAltFunction(int gpio_pin, int af);
+
+// Fastest output edges, for SPI clock and data outputs.
+void pinSpeedHigh(int gpio_pin);
+
 void pinMode(int gpio_pin, int function);
 
 int digitalRead(int gpio_pin);

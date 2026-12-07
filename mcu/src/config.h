@@ -16,12 +16,14 @@
 // The FPGA pins reach the MCU through dev board DIP switch SW7 (see README).
 #define FPGA_SCK    PB3     // SPI3_SCK  AF6  <- FPGA P21 through SW7
 #define FPGA_MOSI   PB5     // SPI3_MOSI AF6  <- FPGA P10 through SW7
+#define FPGA_SPI_AF 6       // alternate function number of SPI3 on PB3 and PB5
 #define FPGA_CS     PA9     // GPIO input     <- FPGA P25 through SW7, cs_b (EXTI9)
 
 // ---- IT8951 e-paper controller: SPI1 master ----
 #define EPD_SCK     PA5     // SPI1_SCK  AF5  -> HAT SCLK, adapter J1-17
 #define EPD_MISO    PA11    // SPI1_MISO AF5  <- HAT MISO, adapter J3-6
 #define EPD_MOSI    PA12    // SPI1_MOSI AF5  -> HAT MOSI, adapter J3-10
+#define EPD_SPI_AF  5       // alternate function number of SPI1 on PA5, PA11 and PA12
 #define EPD_CS      PA8     // GPIO output    -> HAT CS, adapter J1-14
 #define EPD_HRDY    PB0     // GPIO input     <- HAT HRDY (high = ready), adapter J1-11
 #define EPD_RST     PB1     // GPIO output    -> HAT RST (active low), adapter J3-8

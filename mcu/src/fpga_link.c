@@ -19,22 +19,14 @@
 #define CS_TIMEOUT_US    50000      // a frame starts every 20 ms
 #define FRAME_TIMEOUT_US 50000      // a frame takes about 3 ms
 
-static void pin_af(int pin, int af) {
-    GPIO_TypeDef *port = gpioPinToBase(pin);
-    int n = gpioPinOffset(pin);
-    pinMode(pin, GPIO_ALT);
-    port->AFR[n >> 3] &= ~(0xFu << (4 * (n & 7)));
-    port->AFR[n >> 3] |= (uint32_t)af << (4 * (n & 7));
-}
-
 void fpga_link_init(void) {
     gpioEnable(GPIO_PORT_A);
     gpioEnable(GPIO_PORT_B);
     RCC->APB1ENR1 |= RCC_APB1ENR1_SPI3EN;
     RCC->AHB1ENR  |= RCC_AHB1ENR_DMA2EN;
 
-    pin_af(FPGA_SCK, 6);
-    pin_af(FPGA_MOSI, 6);
+    pinAltFunction(FPGA_SCK, FPGA_SPI_AF);
+    pinAltFunction(FPGA_MOSI, FPGA_SPI_AF);
 
     // PB4 sits between PB3 (sck) and PB5 (mosi) on the ribbon cable to the
     // adapter (J2 pins 9, 10, 11). Driving it low makes it a ground wire
@@ -48,7 +40,7 @@ void fpga_link_init(void) {
     pinResistor(FPGA_CS, GPIO_PULL_UP);
 
     // DMA2 channel 1: SPI3->DR to memory, 16-bit both sides
-    DMA2_CSELR->CSELR = (DMA2_CSELR->CSELR & ~DMA_CSELR_C1S) | (3u << DMA_CSELR_C1S_Pos);
+    DMA2_CSELR->CSELR = (DMA2_CSELR->CSELR & ~DMA_CSELR_C1S) | _VAL2FLD(DMA_CSELR_C1S, 3);
     DMA2_Channel1->CCR  = 0;
     DMA2_Channel1->CPAR = (uint32_t)&SPI3->DR;
     DMA2_Channel1->CCR  = DMA_CCR_MINC | DMA_CCR_PSIZE_0 | DMA_CCR_MSIZE_0;
@@ -74,7 +66,7 @@ int fpga_link_receive(uint16_t *words) {
 
     // slave, mode 0, MSB first, receive only, software NSS held low (selected)
     SPI3->CR1 = SPI_CR1_RXONLY | SPI_CR1_SSM;
-    SPI3->CR2 = (0xFu << SPI_CR2_DS_Pos) | SPI_CR2_RXDMAEN;   // 16-bit, RXNE per word
+    SPI3->CR2 = _VAL2FLD(SPI_CR2_DS, 0xF) | SPI_CR2_RXDMAEN;   // 16-bit, RXNE per word
 
     DMA2_Channel1->CCR  &= ~DMA_CCR_EN;
     DMA2_Channel1->CMAR  = (uint32_t)words;
@@ -118,7 +110,7 @@ static void arm(void) {
     RCC->APB1RSTR1 |=  RCC_APB1RSTR1_SPI3RST;
     RCC->APB1RSTR1 &= ~RCC_APB1RSTR1_SPI3RST;
     SPI3->CR1 = SPI_CR1_RXONLY | SPI_CR1_SSM;
-    SPI3->CR2 = (0xFu << SPI_CR2_DS_Pos) | SPI_CR2_RXDMAEN;
+    SPI3->CR2 = _VAL2FLD(SPI_CR2_DS, 0xF) | SPI_CR2_RXDMAEN;
     DMA2_Channel1->CMAR  = (uint32_t)rx_buf;
     DMA2_Channel1->CNDTR = FRAME_WORDS;
     DMA2->IFCR = DMA_IFCR_CGIF1;
@@ -141,7 +133,7 @@ void EXTI9_5_IRQHandler(void) {
 void fpga_link_start_async(frame_callback cb) {
     on_frame = cb;
     RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
-    SYSCFG->EXTICR[2] = (SYSCFG->EXTICR[2] & ~SYSCFG_EXTICR3_EXTI9) | (0u << SYSCFG_EXTICR3_EXTI9_Pos); // PA9
+    SYSCFG->EXTICR[2] = (SYSCFG->EXTICR[2] & ~SYSCFG_EXTICR3_EXTI9) | _VAL2FLD(SYSCFG_EXTICR3_EXTI9, 0); // PA9
     EXTI->RTSR1 |= EXTI_RTSR1_RT9;
     EXTI->FTSR1 &= ~EXTI_FTSR1_FT9;
     EXTI->IMR1  |= EXTI_IMR1_IM9;
