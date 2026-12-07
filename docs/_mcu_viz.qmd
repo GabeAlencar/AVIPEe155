@@ -98,24 +98,40 @@
   var strip = el(svg, 'rect', {x: DX, y: DY, width: 0, height: PH * SC, fill: '#2f6fdb', opacity: 0});
   cap = el(svg, 'text', {class: 'mvz-cap', x: 480, y: 478}, '');
 
-  // made-up sound: a whistle that slides up and down, with one harmonic
+  // made-up sound, 96 rows of bins (1 px each on the screen): a sliding
+  // whistle, a clap, then a hummed note with its harmonics
+  var FB = PH;
   function hash(a) { a = Math.sin(a * 12.9898) * 43758.5453; return a - Math.floor(a); }
-  function levels(f) {
-    var c = 6 + 3.5 * Math.sin(f * 0.16), on = (f % 50) < 42, out = [];
-    for (var k = 0; k < NB; k++) {
-      var d = -84 + 14 * hash(f * 37 + k);
-      if (on) { d = Math.max(d, -24 - 9 * (k - c) * (k - c)); d = Math.max(d, -34 - 9 * (k - 2 * c) * (k - 2 * c)); }
-      var t = (d + 67) * 255 / 42.5; out.push(t < 0 ? 0 : t > 255 ? 255 : Math.floor(t));
+  function fine(t) {            // t in frames, fractional; level 0..255 per row of bins
+    var p = ((t % SWEEP) + SWEEP) % SWEEP, d = [];
+    for (var k = 0; k < FB; k++) d.push(hash(Math.floor(t * 4) * 97 + k) > .992 ? -60 : -80);
+    for (var k0 = 0; k0 < 3; k0++) d[k0] = Math.max(d[k0], -60);                 // low rumble
+    function tone(fc, a) { for (var k = Math.max(0, Math.floor(fc - 3)); k <= Math.min(FB - 1, Math.ceil(fc + 3)); k++) d[k] = Math.max(d[k], a - 7 * (k - fc) * (k - fc)); }
+    if (p >= 3 && p < 19) {                                                        // whistle
+      var u = (p - 3) / 16, ramp = Math.min(1, u * 8, (1 - u) * 8);
+      var fc = 22 + 18 * Math.sin(u * Math.PI) - 4 * u;
+      tone(fc, -20 - 20 * (1 - ramp)); tone(2 * fc, -30 - 20 * (1 - ramp));
     }
+    if (p >= 22 && p < 22.6) for (var k1 = 0; k1 < FB; k1++) d[k1] = Math.max(d[k1], -44 - 0.18 * k1);   // clap
+    if (p >= 26 && p < 42) {                                                       // hum
+      var v = (p - 26) / 16, r2 = Math.min(1, v * 6, (1 - v) * 6), f0 = 6.5 + 0.12 * Math.sin(p * 0.9);
+      for (var h = 1; h <= 9; h++) tone(h * f0, -20 - 2.5 * h - 22 * (1 - r2));
+    }
+    return d.map(function (x) { var q = (x + 67) * 255 / 42.5; return q < 0 ? 0 : q > 255 ? 255 : Math.floor(q); });
+  }
+  function levels(f) {          // the 24 cells shown in the boxes: loudest of each 4 rows
+    var l = fine(f), out = [];
+    for (var k = 0; k < NB; k++) out.push(Math.max(l[4 * k], l[4 * k + 1], l[4 * k + 2], l[4 * k + 3]));
     return out;
   }
-  var cols = [];
+  var cols = [];                // frame number drawn in each sweep column
   function paint(x0, x1, bar) {
-    var im = ctx.getImageData(x0, 0, x1 - x0, PH);
+    var im = ctx.getImageData(x0, 0, x1 - x0, PH), cache = {};
+    for (var x = x0; x < x1; x++) { var c = cols[x >> 2]; if (c !== undefined) cache[x] = fine(c + (x & 3) / 4); }
     for (var y = 0; y < PH; y++) {
-      var bin = NB - 1 - Math.floor(y / 4);
+      var bin = FB - 1 - y;
       for (var x = x0; x < x1; x++) {
-        var col = cols[x >> 2], ink = (x >= bar && x < bar + 2) || (col && col[bin] > bay[y & 3][x & 3] * 16 + 8);
+        var l = cache[x], ink = (x >= bar && x < bar + 2) || (l && l[bin] > bay[y & 3][x & 3] * 16 + 8);
         var o = 4 * (y * (x1 - x0) + x - x0); im.data[o] = im.data[o + 1] = im.data[o + 2] = ink ? 0 : 255; im.data[o + 3] = 255;
       }
     }
@@ -141,7 +157,7 @@
     ringPut(f, l);
     await wait(slow ? 1300 : 50);
     f++;
-    return l;
+    return f - 1;
   }
 
   async function sweep() {
@@ -167,7 +183,7 @@
 
   blank(false);
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    for (var c2 = 0; c2 < SWEEP; c2++) cols[c2] = levels(c2);
+    for (var c2 = 0; c2 < SWEEP; c2++) cols[c2] = c2;
     paint(0, PW, PW - 2);
     cap.textContent = 'Frames from the FPGA become gray columns, drawn on the e-paper as a sweeping spectrogram.';
     return;
