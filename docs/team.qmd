@@ -24,3 +24,19 @@ biomedical engineering who runs track and cross country for Claremont-Mudd-Scrip
 [Portfolio](https://klatvakoski.github.io/E155_Website/) |
 [LinkedIn](https://www.linkedin.com/in/katie-latvakoski-920224378) |
 [GitHub](https://github.com/klatvakoski)
+
+## Who Did What
+
+The proposal split the work this way: Gabe owned the audio front end (I2S
+receiver, sum of 3, DC removal, ring buffer) and the display, Katie owned the
+FFT, and both of us did the integration, testing, reports and presentations.
+The FFT (`fft`, `fft_agu`, `fft_butterfly`, `parity_steer`) is Katie's, and
+the MCU firmware in `mcu/src` and the SPI frame driver on the FPGA are Gabe's.
+
+::: {.callout-warning title="TODO (Gabe/Katie): contributions and bios"}
+Check the split above against what each of you actually built (the proposal
+planned for Katie to do the FPGA to MCU link and the spectrum processing, but
+the final code headers credit Gabe for `spi_frame_tx` and the MCU code), and
+fix it. If you want, add a sentence to each bio about your plans after Mudd or
+what you liked about this project.
+:::

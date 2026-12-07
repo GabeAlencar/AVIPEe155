@@ -2,29 +2,189 @@
 title: Results
 ---
 
-## System Performance
+## Summary
 
-::: {.callout-warning title="To do"}
-Discuss how the final system performs against the specifications in the proposal.
-Use quantitative results where applicable.
+The full chain works on hardware: the microphone feeds the FPGA, the FPGA runs
+a 512-point FFT every 20 ms and sends each frame over SPI, and the MCU receives
+the frames and draws a sweeping spectrogram on the e-paper display. The FPGA
+FFT was checked bit for bit against a software model on real microphone audio,
+and the SPI timing was checked on an oscilloscope. The main design change from
+the proposal is the screen: the display shows a spectrogram that scrolls
+across the panel instead of redrawing a bar graph, because an e-paper panel
+can update a narrow strip quickly but a full redraw takes about a second.
+
+::: {.callout-warning title="TODO (Gabe/Katie): final reliability"}
+In testing, the display hung at the end of each 10 s sweep (when the whole
+screen is redrawn with GC16 before the next sweep). A fix is in progress on the
+`fix-sweep-hang` branch. Once it is tested, state here whether the display
+runs continuously, for how long it was run without a hang (for example "ran
+for 30 minutes, 180 sweeps, with no hang"), and what the cause and fix were.
+Do not claim it runs indefinitely unless that was tested.
+:::
+
+## Specifications
+
+| Specification (from the proposal) | Result | Status |
+|---|---|---|
+| The FPGA runs a 512-point FFT every 20 ms on continuous audio | A frame every 312 samples, 19.9 ms at the measured 15,670 Hz sample rate. The FFT runs for 468 µs of each hop (scope) | Met |
+| The FPGA receives audio from the microphone with an I2S receiver | 18-bit samples read at a 3 MHz bit clock; tones played into the mic show up at the right bin (below) | Met |
+| The FPGA sends FFT results to the MCU over SPI | 514-word frame, 2.86 ms with chip select low, 8,224 clocks per frame (scope). The FPGA is the master at 3 MHz with no READY line, a change from the proposal | Met (design changed) |
+| The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | Replaced by a 10 s sweeping spectrogram of 0 to 7.8 kHz with a labeled frequency axis and 1 kHz grid lines. A line plot of the newest frame is still available as a build option | Changed |
+| The display shows the peak frequency in Hz | The title shows the loudest frequency and its level, updated once a second | Met in firmware, see TODO |
+| The display refresh starts within 750 ms of the end of an audio frame | See TODO | Not yet measured |
+| A new spectrum is fully drawn within 2 s | Each 0.2 s strip finishes its A2 update in about 185 ms, so new audio appears on screen in well under 1 s (estimate from the step and strip times) | See TODO |
+| The MCU writes each image to the display over SPI with DMA in under 1 s | A full 1440 × 1072 1-bit image is 1,543,680 bits, 309 ms at 5 MHz (calculated). Strips are much smaller | See TODO |
+
+: Results against the proposal's specifications
+
+::: {.callout-warning title="TODO (Gabe/Katie): display timing and peak readout measurements"}
+Fill in measured numbers for the last four rows of the table:
+
+- **Refresh latency and drawing time.** The firmware prints
+  `"... frames ok, ... bad, ... strips, ... ms per strip"` to the SEGGER RTT
+  terminal every 5 s. Record a few of those lines while audio plays and give
+  the ms per strip. For the time from a sound to ink on the panel, a scope on
+  the FPGA's `cs_b` and the HAT's `HRDY` (or a phone video at 240 fps of a
+  clap) would work.
+- **Full-screen update.** Time the GC16 redraw at the end of a sweep (log it
+  with `micros()` like the strips).
+- **Frames received.** From the same log line, how many frames were good and
+  how many bad over a long run.
+- **Peak readout accuracy.** Play a few known tones (for example 500 Hz,
+  1234 Hz, 3 kHz) and record what the title shows. Each FFT bin is 30.6 Hz
+  wide, so the readout should be within about 15 Hz.
+
+Then update the Status column.
+:::
+
+## FPGA FFT on Hardware
+
+These tests ran the FPGA signal chain with the FFT on real microphone audio
+and sent each input frame and all 512 FFT outputs to a PC over the UPduino's
+USB serial port. The notebook `fpga/model/hw_fft_full.ipynb` then compared the
+hardware output with `fpga/model/fft_fixed.py`, a Python model of the FFT that
+copies its fixed-point arithmetic exactly, and with numpy's floating-point FFT.
+
+::: {.callout-note}
+These captures were made with an earlier test top level, `mic_fft_test_top`
+(commit `444db54`), which had the same signal chain and FFT at the time but
+sent frames over USB serial instead of SPI. The FFT was later restructured
+(`parity_steer`, on the `fpga-simplified-final` branch) and that version was
+checked in simulation against expected outputs from Python (see the
+[FPGA Design](fpga-design.qmd#fft) page).
+:::
+
+::: {.callout-warning title="TODO (Gabe/Katie): rerun on the final bitstream"}
+If there is time, program the final `fpga_top` and run `fpga/model/fft_live.py`
+with `fft_spi_check.py` (or the live section of `hw_fft_full.ipynb`) to confirm
+the final FFT is still bit-exact on hardware, and update this section with the
+result.
+:::
+
+### Bit-exact check
+
+| Capture | Played | Frames | Output words checked | Words that differ |
+|---|---|---|---|---|
+| fft_quiet | Room noise | 48 | 24,576 | 0 |
+| fft_t1234 | 1234 Hz tone | 49 | 25,088 | 0 |
+| fft_twotone | 500 Hz and 2500 Hz | 49 | 25,088 | 0 |
+| fft_sweep | 100 Hz to 7 kHz sweep | 105 | 53,760 | 0 |
+| **Total** | | **251** | **128,512** | **0** |
+
+: Hardware FFT output against the bit-exact model
+
+### Accuracy against a floating-point FFT
+
+The signal to quantization noise ratio (SQNR) compares the hardware output with
+numpy's FFT of the same input, divided by 512 for the nine stage halvings.
+Rounding the twiddle factors to 16 bits and halving after every stage costs
+some precision, and quiet input costs the most, because quiet samples use only
+the low bits.
+
+| Capture | Input RMS (LSB) | SQNR min (dB) | SQNR median (dB) | SQNR max (dB) |
+|---|---|---|---|---|
+| fft_quiet | 119 | 12.6 | 13.8 | 19.7 |
+| fft_t1234 | 21,221 | 28.5 | 58.8 | 60.2 |
+| fft_twotone | 3,153 | 41.8 | 42.5 | 43.0 |
+| fft_sweep | 2,993 | 13.1 | 33.2 | 60.7 |
+
+: SQNR of the hardware FFT
+
+::: {.column-page}
+![One frame from each capture. Left: the 512 input samples the FPGA sent. Right: the FPGA's FFT magnitude (black) and numpy's (orange, dashed), with the played tones marked in red. The two curves lie on top of each other wherever the signal is above the hardware's noise floor.](images/results/hw_fft_vs_numpy.png){fig-alt="Three rows of plots. Row 1, fft_quiet frame 227: noisy input within plus or minus 300 LSB, and two spectra that agree up to about 5 kHz and differ in the noise below 0 dB. Row 2, fft_t1234 frame 53: a sine of about plus or minus 28,000 LSB, and two spectra that overlap exactly with a peak of about 80 dB at 1234 Hz. Row 3, fft_twotone frame 234: a two-tone input, and overlapping spectra with peaks at 500 Hz and 2500 Hz."}
+:::
+
+### Finding the played tone
+
+The table below uses the same math the MCU uses: magnitude in dB and the
+loudest bin. For each tone it counts the frames whose loudest bin is within one
+bin of the played frequency. In the two-tone capture the 2500 Hz tone was
+louder, so only it can be the loudest bin.
+
+| Capture | Played (Hz) | Expected bin | Bin center (Hz) | Frames with the loudest bin within ±1 |
+|---|---|---|---|---|
+| fft_t1234 | 1234 | 40 | 1224.2 | 49 / 49 |
+| fft_twotone | 2500 | 82 | 2509.6 | 49 / 49 |
+| fft_twotone | 500 (quieter tone) | 16 | 489.7 | 0 / 49 |
+
+: Peak bin on hardware
+
+![A 100 Hz to 7 kHz sweep through the hardware FFT. Left: every frame as one column, in dB. Right: the loudest bin in each frame, which climbs in a straight line on the log scale while the sweep plays (about 0.5 s to 5.9 s).](images/results/hw_fft_sweep.png){fig-alt="Left: a spectrogram from 0 to 7.8 kHz over 6.5 s, with a bright curve rising from about 100 Hz at 0 s to about 7 kHz at 6 s. Right: a scatter plot of the loudest bin per frame on a log frequency axis, forming a straight line from about 180 Hz at 0.5 s to about 7 kHz at 5.9 s, with scattered points before and after the sweep."}
+
+## Timing Measurements
+
+| Quantity | Measured | Expected | Source |
+|---|---|---|---|
+| FPGA clock (internal HSOSC / 4) | 12.034 MHz | 12 MHz | Frequency of a 1 kHz tone in a capture (`hw_fft.ipynb`) |
+| Sample rate after sum of 3 | 15,669.7 Hz | 15,625 Hz | Same measurement |
+| FFT bin width | 30.60 Hz | 30.52 Hz | fs / 512 |
+| FFT run time per frame (`fft_busy` high) | 467.8 µs | about 0.45 ms | Scope |
+| SPI frame (`cs_b` low) | 2.858 ms | 2.8 ms | Scope |
+| SCLK pulses per frame | 8,224 | 514 × 16 = 8,224 | Scope |
+| A2 strip update on the panel | about 185 ms | under the 0.2 s step | Bring-up note in `mcu/src/spectrogram.h` |
+
+: Timing measurements
+
+The internal oscillator runs 0.29% fast, so the firmware and the PC tools use
+the measured 15,669.7 Hz to label frequencies. The scope captures are on the
+[FPGA Design](fpga-design.qmd#spi_frame_tx) page.
+
+## FPGA Resources
+
+The design uses 1,204 of the 5,280 LUTs (23%), 12 of the 30 block RAMs, and 4
+of the 8 DSP blocks, and it meets timing at 12 MHz with 1.05 ns of slack on the
+slowest path.
+
+::: {.callout-warning title="TODO (Gabe/Katie): resource numbers for the final FFT"}
+These numbers are from before the FFT was restructured on
+`fpga-simplified-final`. Rebuild the final design in Radiant and update the
+LUT, block RAM and DSP counts and the slack here and on the FPGA Design page.
 :::
 
 ## Simulation Results
 
-::: {.callout-warning title="To do"}
-Add any relevant simulation waveforms and explain what each one shows.
+Each FPGA module has a testbench in `fpga/sim`. The waveforms, with an
+explanation of each, are on the [FPGA Design](fpga-design.qmd) page under each
+module. The MCU drawing code was tested on a PC with `mcu/test/render_host.c`
+and `mcu/test/spectro_host.c`, which run the same `plot.c`, `spectrum.c` and
+`spectrogram.c` on frames from a hardware capture and write the screen image to
+a file (see the [MCU Design](mcu-design.qmd#other-screens) page).
+
+## Photos and Video
+
+::: {.callout-warning title="TODO (Gabe/Katie): photos of the finished design"}
+Add photos to `docs/images/photos/` and show them here:
+
+- the whole device running, with a spectrogram on the display
+- a close-up of the display with a known sound (whistle, tone sweep, or speech)
+- the dev board and wiring (can be the same as the breadboard photo on the
+  [Hardware and BOM](documentation.qmd#breadboard) page)
+- optionally, photos from bring-up (the test screen, the first spectrum)
+
+Give each photo a caption and `fig-alt` text.
 :::
 
-## Oscilloscope and Logic Analyzer Traces
-
-::: {.callout-warning title="To do"}
-Add any relevant oscilloscope or logic analyzer traces and explain what each one
-shows.
-:::
-
-## Photos and Videos
-
-::: {.callout-warning title="To do"}
-Add photos of the finished design, along with videos or photos of any
-intermediate build steps.
+::: {.callout-warning title="TODO (Gabe/Katie): video"}
+Embed or link the demo video here as well (same video as on the
+[home page](index.qmd#demonstration-video)).
 :::

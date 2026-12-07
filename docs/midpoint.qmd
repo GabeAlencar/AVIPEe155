@@ -7,6 +7,10 @@ The first portion of the project leading up to the midpoint checkoff was focused
 Additionally, all parts have been ordered and the most important one, our mic, was delivered and works. We currently have another mic ordered, in case any damage occurs to the current one we’re using. The e-Paper display will likely be delivered to us by Sunday. 
 
 ## Schematic
+
+This is the wiring at the midpoint. The SPI pins to the MCU later moved to P21,
+P10 and P25 (see the [final schematic](documentation.qmd#schematics)).
+
 ![Wiring between the SPH0645 microphone breakout and the UPduino. The SPI outputs to the MCU and fft_busy, a scope trigger that is high while the FFT runs, leave on the right.](images/mic-fpga-schematic.svg){fig-alt="Schematic. The SPH0645 I2S microphone breakout's 3V pin connects to +3.3 V, and its GND and SEL pins connect to ground. BCLK connects to FPGA pin P11, LRCL to P6, and DOUT to P48 of the UPduino v3.1 iCE40 UP5K. On the right, the FPGA outputs spi_sck on P46, spi_mosi on P45, spi_cs_b on P3 and fft_busy on P44 as ports."}
 
 ## Block Diagrams

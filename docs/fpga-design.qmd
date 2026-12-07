@@ -283,6 +283,34 @@ one idle `clk` before the next starts, about 2.8 ms for the whole frame.
 ```
 :::
 
+## Pin Assignments
+
+| Port | FPGA pin | Connects to |
+|---|---|---|
+| `bclk` | P11 | Microphone BCLK (adapter J1-4) |
+| `ws` | P6 | Microphone LRCL (adapter J1-5) |
+| `sd` | P48 | Microphone DOUT (adapter J1-7) |
+| `spi_sck` | P21 | MCU PB3 through dev board switch SW7 |
+| `spi_mosi` | P10 | MCU PB5 through SW7 |
+| `spi_cs_b` | P25 | MCU PA9 through SW7 |
+| `fft_busy` | P44 | Scope test point (adapter J3-15) |
+| `reset_b` | P34 | Dev board push button SW0, internal pull-up |
+| `uart_tx` | P14 | UPduino FT232H, USB serial to a PC (debug only) |
+
+: FPGA pin assignments (`fpga/Radiant/AVIPEe155/AVIPEe155.pdc`)
+
+The clock comes from the internal HSOSC, so it has no pin. The full wiring is
+on the [Hardware and BOM](documentation.qmd#schematics) page.
+
+::: {.callout-warning title="TODO (Gabe/Katie): final pins and FFT source on this page"}
+The SPI pins above (P21, P10, P25) are from the `.pdc` on `mcu-display`
+(commit `9ffcfa0`). The `.pdc` on `fpga-simplified-final` still has the older
+P46, P45 and P3, so make sure the merged `.pdc` uses the SW7 pins. Also, the
+`fft.sv` shown above is this branch's copy. After `fpga-simplified-final` is
+merged, re-render so it shows the final `fft.sv`, and add `parity_steer.sv` to
+the code listing under `fft`.
+:::
+
 ## Resources and Timing
 
 The design uses 1,204 of the 5,280 LUTs (23%), 12 of the 30 block RAMs, and 4

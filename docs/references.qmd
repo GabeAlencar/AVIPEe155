@@ -4,12 +4,66 @@ title: References and Acknowledgements
 
 ## References
 
-::: {.callout-warning title="To do"}
-List the datasheets, papers, and other sources used in the project.
+### Papers and books
+
+1. N. Vercruysse et al., "[A Tutorial-style Single-cycle Fast Fourier
+   Transform Processor](https://doi.org/10.1145/3526241.3530329)," in
+   *Proceedings of the Great Lakes Symposium on VLSI (GLSVLSI)*, 2022. The
+   starting point for the FFT's butterfly, address generator and memory
+   organization.
+2. R. G. Lyons, *[Understanding Digital Signal
+   Processing](https://www.iro.umontreal.ca/~mignotte/IFT3205/Documents/UnderstandingDigitalSignalProcessing.pdf)*,
+   Section 13.3, for applying a Hamming window after the FFT.
+
+### Datasheets and manuals
+
+3. Knowles, [SPH0645LM4H-B I2S MEMS microphone
+   datasheet](https://cdn-shop.adafruit.com/product-files/3421/i2S+Datasheet.PDF),
+   and Adafruit's [I2S MEMS microphone breakout
+   guide](https://learn.adafruit.com/adafruit-i2s-mems-microphone-breakout).
+4. Waveshare, [6inch HD e-Paper
+   HAT](https://www.waveshare.com/6inch-HD-e-Paper-HAT.htm) product page, and
+   Waveshare's [IT8951 example code](https://github.com/waveshare/IT8951-ePaper).
+5. ITE Tech, *IT8951 I80/SPI/I2C programming guide*, distributed by Waveshare
+   with the HAT. Used for the SPI preamble format, the command and register
+   numbers, and 1-bit-per-pixel loading.
+6. STMicroelectronics, [STM32L432KC
+   datasheet](https://www.st.com/resource/en/datasheet/stm32l432kc.pdf) and
+   [RM0394 reference
+   manual](https://www.st.com/resource/en/reference_manual/rm0394-stm32l41xxx42xxx43xxx44xxx45xxx46xxx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
+   (SPI, DMA, EXTI, TIM2).
+7. Lattice Semiconductor, [iCE40
+   UltraPlus](https://www.latticesemi.com/Products/FPGAandCPLD/iCE40UltraPlus)
+   family datasheet and technical notes on the embedded block RAM and the
+   SB_MAC16 DSP block.
+
+### Course material
+
+8. [HMC E155 course website](https://hmc-e155.github.io/), including the
+   [development board
+   schematic](https://hmc-e155.github.io/assets/doc/E155%20Development%20Board%20Schematic.pdf)
+   and the [breadboard adapter
+   schematic](https://hmc-e155.github.io/assets/doc/E155%20Breadboard%20Adapter%20Schematic.pdf),
+   which we used for the pin and SW7 assignments.
+9. E155 lab libraries for the STM32L432KC (GPIO, RCC, FLASH), in `mcu/lib`.
+
+### Use of AI tools
+
+As stated in the [proposal](proposal.qmd#division-of-labor), we used AI
+assistants while writing code and documentation. Each of us is responsible for
+the final code and understands the full design.
+
+::: {.callout-warning title="TODO (Gabe/Katie): AI use statement"}
+Check that the statement above matches the course's AI policy and how you
+actually used AI tools, and add any detail the course asks for (which tools,
+and for what).
 :::
 
 ## Acknowledgements
 
-::: {.callout-warning title="To do"}
-Thank the people and groups who helped with the project.
+::: {.callout-warning title="TODO (Gabe/Katie): acknowledgements"}
+Thank the people who helped: for example the E155 instructors and
+graders, anyone who lent equipment (the oscilloscope and logic analyzer used
+for the SPI captures) or helped debug, and any classmates or stockroom staff.
+Only list people who actually helped, with what they helped with.
 :::
