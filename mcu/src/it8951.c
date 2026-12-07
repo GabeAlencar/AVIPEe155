@@ -269,10 +269,9 @@ static void words_to_str(const uint16_t *w, char *s) {
     s[16] = 0;
 }
 
-int it8951_init(it8951_info_t *info) {
+// Hardware reset and restart of the controller, without drawing anything.
+int it8951_reset(it8951_info_t *info) {
     uint16_t dev[20];
-
-    spi_init();
     timed_out = 0;
 
     digitalWrite(EPD_RST, 0);
@@ -305,7 +304,11 @@ int it8951_init(it8951_info_t *info) {
         write_data(0x0001);
         write_data(EPD_VCOM_MV);
     }
-    if (timed_out) return 0;
+    return !timed_out;
+}
 
+int it8951_init(it8951_info_t *info) {
+    spi_init();
+    if (!it8951_reset(info)) return 0;
     return it8951_draw(blank_band, EPD_MODE_INIT);
 }

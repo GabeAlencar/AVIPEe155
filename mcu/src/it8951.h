@@ -24,6 +24,10 @@ typedef void (*band_fn)(uint8_t *buf, int y0, int rows);
 
 // Reset, read the panel info, set VCOM, clear the screen. Returns 0 on a timeout.
 int  it8951_init(it8951_info_t *info);
+// Pulse RST and restart the controller (about 0.22 s), keeping the screen.
+// The panel can stop updating while the controller still answers (seen on
+// hardware: a full refresh froze halfway with no timeout), and this clears it.
+int  it8951_reset(it8951_info_t *info);
 
 // Draw the whole IMG_W x IMG_H image, one band at a time, and show it with
 // the given waveform mode (EPD_MODE_*). Returns 0 on a timeout.
