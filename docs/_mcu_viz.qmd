@@ -98,25 +98,23 @@
   var strip = el(svg, 'rect', {x: DX, y: DY, width: 0, height: PH * SC, fill: '#2f6fdb', opacity: 0});
   cap = el(svg, 'text', {class: 'mvz-cap', x: 480, y: 478}, '');
 
-  // made-up sound, 96 rows of bins (1 px each on the screen): a sliding
-  // whistle, a clap, then a hummed note with its harmonics
+  // made-up sound, 96 rows of bins (1 px each on the screen): one continuous
+  // hummed melody across the whole sweep, a note every 5 frames gliding into
+  // the next, with its harmonics above it and a soft onset at each new note
   var FB = PH;
+  var MEL = [9, 9, 11, 12, 11, 9, 8, 9, 12, 14, 9];      // fundamental, in rows of bins
   function hash(a) { a = Math.sin(a * 12.9898) * 43758.5453; return a - Math.floor(a); }
   function fine(t) {            // t in frames, fractional; level 0..255 per row of bins
     var p = ((t % SWEEP) + SWEEP) % SWEEP, d = [];
     for (var k = 0; k < FB; k++) d.push(hash(Math.floor(t * 4) * 97 + k) > .992 ? -60 : -80);
     for (var k0 = 0; k0 < 3; k0++) d[k0] = Math.max(d[k0], -60);                 // low rumble
     function tone(fc, a) { for (var k = Math.max(0, Math.floor(fc - 3)); k <= Math.min(FB - 1, Math.ceil(fc + 3)); k++) d[k] = Math.max(d[k], a - 7 * (k - fc) * (k - fc)); }
-    if (p >= 3 && p < 19) {                                                        // whistle
-      var u = (p - 3) / 16, ramp = Math.min(1, u * 8, (1 - u) * 8);
-      var fc = 22 + 18 * Math.sin(u * Math.PI) - 4 * u;
-      tone(fc, -20 - 20 * (1 - ramp)); tone(2 * fc, -30 - 20 * (1 - ramp));
-    }
-    if (p >= 22 && p < 22.6) for (var k1 = 0; k1 < FB; k1++) d[k1] = Math.max(d[k1], -44 - 0.18 * k1);   // clap
-    if (p >= 26 && p < 42) {                                                       // hum
-      var v = (p - 26) / 16, r2 = Math.min(1, v * 6, (1 - v) * 6), f0 = 6.5 + 0.12 * Math.sin(p * 0.9);
-      for (var h = 1; h <= 9; h++) tone(h * f0, -20 - 2.5 * h - 22 * (1 - r2));
-    }
+    var n = Math.floor(p / 5), u = p / 5 - n;               // note n, u = 0..1 through it
+    var g = u < .8 ? 0 : (u - .8) / .2, s = g * g * (3 - 2 * g);   // glide over the last 20%
+    var f0 = MEL[n] + (MEL[n + 1] - MEL[n]) * s + 0.15 * Math.sin(p * 2.1);   // with vibrato
+    var swell = 1 - 0.35 * Math.abs(u - 0.45);            // each note swells a little
+    for (var h = 1; h <= 6; h++) tone(h * f0, -18 - 3 * h - 10 * (1 - swell));
+    if (u < .08) for (var k1 = 0; k1 < FB; k1++) d[k1] = Math.max(d[k1], -52 - 0.15 * k1);   // onset
     return d.map(function (x) { var q = (x + 67) * 255 / 42.5; return q < 0 ? 0 : q > 255 ? 255 : Math.floor(q); });
   }
   function levels(f) {          // the 24 cells shown in the boxes: loudest of each 4 rows
