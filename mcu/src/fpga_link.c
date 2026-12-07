@@ -45,9 +45,7 @@ void fpga_link_init(void) {
 
     // cs_b as a plain input with a pull-up, so it reads idle if unplugged
     pinMode(FPGA_CS, GPIO_INPUT);
-    GPIO_TypeDef *cs_port = gpioPinToBase(FPGA_CS);
-    int cs_n = gpioPinOffset(FPGA_CS);
-    cs_port->PUPDR = (cs_port->PUPDR & ~(3u << (2 * cs_n))) | (1u << (2 * cs_n));
+    pinResistor(FPGA_CS, GPIO_PULL_UP);
 
     // DMA2 channel 1: SPI3->DR to memory, 16-bit both sides
     DMA2_CSELR->CSELR = (DMA2_CSELR->CSELR & ~DMA_CSELR_C1S) | (3u << DMA_CSELR_C1S_Pos);

@@ -88,6 +88,23 @@ void pinMode(int gpio_pin, int function) {
 	}
 }
 
+void pinResistor(int gpio_pin, int setting) {
+	// Get pointer to base address of the corresponding GPIO pin and pin offset
+	GPIO_TypeDef * GPIO_PORT_PTR = gpioPinToBase(gpio_pin);
+	int pin_offset = gpioPinOffset(gpio_pin);
+
+	// PUPDR: 00 floating, 01 pull-up, 10 pull-down
+	GPIO_PORT_PTR->PUPDR &= ~(3u << 2*pin_offset);
+	switch(setting) {
+		case GPIO_PULL_UP:
+			GPIO_PORT_PTR->PUPDR |= (1u << 2*pin_offset);
+			break;
+		case GPIO_PULL_DOWN:
+			GPIO_PORT_PTR->PUPDR |= (2u << 2*pin_offset);
+			break;
+	}
+}
+
 int digitalRead(int gpio_pin) {
 	// Get pointer to base address of the corresponding GPIO pin and pin offset
 	GPIO_TypeDef * GPIO_PORT_PTR = gpioPinToBase(gpio_pin);
