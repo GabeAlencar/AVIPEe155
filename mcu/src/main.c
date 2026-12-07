@@ -2,10 +2,15 @@
 // Gabe Alencar gmenendezdealencar@g.hmc.edu
 // 11/19/26
 //
-// AVIPE display MCU: receives FFT frames from the FPGA on SPI3 and draws the
-// spectrum on the 6-inch e-paper display, the same plot as
-// fpga/model/fft_live.py. Each update takes the newest frame; frames that
-// arrive while the display is drawing are dropped.
+// AVIPE display MCU: receives FFT frames from the FPGA on SPI3 and draws
+// them on the 6-inch e-paper display. config.h picks the screen:
+//   SPECTROGRAM 1  sweeping spectrogram. Frames are received in the
+//                  background (cs_b interrupt + DMA), and the main loop
+//                  draws the strip at the scan line every SG_STEP_US.
+//   SPECTROGRAM 0  the spectrum plot of fpga/model/fft_live.py. Each update
+//                  takes the newest frame; frames that arrive while the
+//                  display is drawing are dropped.
+//   SHOW_IMAGE, TEST_SCREEN_ONLY  draw one screen at boot and stop.
 //
 // printf goes to the SEGGER Embedded Studio debug terminal (RTT).
 
@@ -18,9 +23,6 @@
 #include "spectrogram.h"
 #include "spectrum.h"
 #include "timing.h"
-
-static uint16_t   frame_words[FRAME_WORDS];
-static spectrum_t spec;
 
 #if SPECTROGRAM
 // Sweeping spectrogram: frames arrive in the background, and each pass of the
@@ -69,41 +71,12 @@ static void run_spectrogram(void) {
 }
 #endif
 
-int main(void) {
-    configureFlash();
-    configureClock();       // 80 MHz
-    timing_init();
+#if !SPECTROGRAM
+static uint16_t   frame_words[FRAME_WORDS];
+static spectrum_t spec;
 
-    it8951_info_t info;
-    printf("AVIPE display boot\n");
-    if (!it8951_init(&info)) {
-        printf("IT8951 timed out: check power, wiring, the SPI switch, and HRDY\n");
-        while (1);
-    }
-    // the default SEGGER printf has no long or width support, so keep to plain %u %x %s
-    printf("IT8951 %u x %u, buffer 0x%x, VCOM -%u mV\n", (unsigned)info.width, (unsigned)info.height,
-           (unsigned)info.img_buf_addr, (unsigned)info.vcom_mv);
-    printf("FW %s, LUT %s\n", info.fw_version, info.lut_version);
-
-#if SHOW_IMAGE
-    it8951_draw(plot_render_image_band, EPD_MODE_GC16);
-    printf("image drawn\n");
-    while (1);
-#endif
-
-#if TEST_SCREEN_ONLY
-    uint32_t t = micros();
-    it8951_draw(plot_render_test_band, EPD_MODE_GC16);
-    printf("test screen drawn in %u ms\n", (unsigned)((micros() - t) / 1000));
-    while (1);
-#endif
-
-    fpga_link_init();
-
-#if SPECTROGRAM
-    run_spectrogram();
-#endif
-
+// Spectrum plot: receive a frame, draw it, repeat.
+static void run_plot(void) {
     int updates = 0, misses = 0;
     while (1) {
         if (!fpga_link_receive(frame_words)) {
@@ -127,4 +100,39 @@ int main(void) {
                (int)(spec.peak_db < 0 ? -spec.peak_db * 10 : spec.peak_db * 10) % 10,
                (unsigned)((micros() - t) / 1000));
     }
+}
+#endif
+
+int main(void) {
+    configureFlash();
+    configureClock();       // 80 MHz
+    timing_init();
+
+    it8951_info_t info;
+    printf("AVIPE display boot\n");
+    if (!it8951_init(&info)) {
+        printf("IT8951 timed out: check power, wiring, the SPI switch, and HRDY\n");
+        while (1);
+    }
+    // the default SEGGER printf has no long or width support, so keep to plain %u %x %s
+    printf("IT8951 %u x %u, buffer 0x%x, VCOM -%u mV\n", (unsigned)info.width, (unsigned)info.height,
+           (unsigned)info.img_buf_addr, (unsigned)info.vcom_mv);
+    printf("FW %s, LUT %s\n", info.fw_version, info.lut_version);
+
+#if SHOW_IMAGE
+    it8951_draw(plot_render_image_band, EPD_MODE_GC16);
+    printf("image drawn\n");
+    while (1);
+#elif TEST_SCREEN_ONLY
+    uint32_t t = micros();
+    it8951_draw(plot_render_test_band, EPD_MODE_GC16);
+    printf("test screen drawn in %u ms\n", (unsigned)((micros() - t) / 1000));
+    while (1);
+#elif SPECTROGRAM
+    fpga_link_init();
+    run_spectrogram();
+#else
+    fpga_link_init();
+    run_plot();
+#endif
 }
