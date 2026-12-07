@@ -12,7 +12,7 @@
 .mvz .mvz-tr { transition: fill .15s, opacity .3s; }
 .mvz image { image-rendering: pixelated; image-rendering: crisp-edges; }
 </style>
-<svg viewBox="0 0 960 488" role="img" aria-label="Animation of the MCU: in the cs_b interrupt every 20 ms, a frame of 514 words arrives over SPI3 and DMA, the sync word is checked, each bin becomes a gray level from 0 to 255, and the column goes into a ring of 128 frames. Every 0.2 s the main loop dithers the new columns to black and white and sends the strip to the e-paper with an A2 update. Every 10 s a GC16 refresh clears the screen.">
+<svg viewBox="0 0 960 488" role="img" aria-label="Animation of the MCU: in the cs_b interrupt every 20 ms, a frame of 514 words arrives over SPI3 and DMA, the sync word is checked, each bin becomes a gray level from 0 to 255, and the column goes into a ring of 128 frames. Every 0.2 s the main loop dithers the new columns to black and white and sends the strip to the e-paper with an A2 update. Every 10 s a GC16 refresh clears the plot area.">
   <defs><marker id="mvz-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#9aa5b1"/></marker></defs>
 </svg>
 </div>
@@ -175,7 +175,7 @@
       strip.setAttribute('opacity', 0);
       await wait(slow ? 1500 : 120);
     }
-    stage(-1, 'After 10 s a full refresh clears the screen and the sweep starts again.');
+    stage(-1, 'After 10 s a GC16 refresh clears the plot and the sweep starts again.');
     await wait(1400);
     blank(true); await wait(450);
     blank(false); await wait(1300);
