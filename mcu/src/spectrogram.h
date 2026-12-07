@@ -23,8 +23,6 @@
 #define SG_Y1        936                    // plot bottom (exclusive, 0 Hz)
 #define SG_W         (SG_X1 - SG_X0)
 #define SG_H         (SG_Y1 - SG_Y0)
-#define SG_TOP_Y0    16                     // title row, redrawn for the peak label
-#define SG_TOP_Y1    96
 
 #define SWEEP_SECONDS 10
 #define FRAME_RATE    (FS_HZ / 312.0f)      // a new frame every 312 samples
@@ -63,10 +61,5 @@ int spectrogram_sweep_done(uint32_t s);
 
 // band_fn for the planned strip (panel rows, ROW stride = strip width / 8).
 void spectrogram_strip_band(uint8_t *buf, int y0, int rows);
-
-// Loudest bin (above 0 Hz) since the last call, in Hz. Returns 0 if nothing
-// was louder than SG_PEAK_MIN (quiet room). Mask the frame interrupt around it.
-#define SG_PEAK_MIN  32                     // level 0..255, about -62 dB
-int spectrogram_take_peak(int *hz);
 
 #endif
