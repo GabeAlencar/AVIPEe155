@@ -354,8 +354,8 @@ void plot_render_spectro_bg_band(uint8_t *buf, int y0, int rows) {
     }
 
     // title, centered over the plot
-    draw_text((SG_X0 + SG_X1) / 2 - text_width("SPECTROGRAM", 9) / 2, SG_Y0 - SG_FRAME_T - 40 - 7 * 9,
-              9, "SPECTROGRAM");
+    const char *title = "AVIPE E155 SPECTROGRAM";
+    draw_text((SG_X0 + SG_X1) / 2 - text_width(title, 8) / 2, SG_Y0 - SG_FRAME_T - 40 - 7 * 8, 8, title);
 
     end_band(rows);
 }
