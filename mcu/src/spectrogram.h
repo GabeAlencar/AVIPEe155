@@ -48,6 +48,11 @@ uint32_t spectrogram_count(void);
 uint32_t spectrogram_plan_strip(uint32_t drawn, uint32_t newest,
                                 int *px, int *py, int *pw, int *ph);
 
+// Plan a strip that covers the whole plot area with no frames and no scan
+// line: drawing it clears the plot back to the background (white with the kHz
+// lines) and leaves the axes and labels alone. Sets the panel area to update.
+void spectrogram_plan_clear(int *px, int *py, int *pw, int *ph);
+
 // Start a new sweep at the left edge with the frame after `last`.
 void spectrogram_start_sweep(uint32_t last);
 

@@ -118,6 +118,22 @@ uint32_t spectrogram_plan_strip(uint32_t drawn, uint32_t newest,
     return newest;
 }
 
+void spectrogram_plan_clear(int *px, int *py, int *pw, int *ph) {
+    sx0 = SG_X0;
+    sx1 = SG_X1;
+    bar_x0 = bar_x1 = -1;                                // no scan line
+    for (int x = sx0; x < sx1; x++) xcol[x - sx0] = 0;   // no frames
+#if ROTATE_180
+    *px = IMG_W - sx1;
+    *py = IMG_H - SG_Y1;
+#else
+    *px = sx0;
+    *py = SG_Y0;
+#endif
+    *pw = sx1 - sx0;
+    *ph = SG_H;
+}
+
 void spectrogram_strip_band(uint8_t *buf, int y0, int rows) {
     const int w = sx1 - sx0, stride = w / 8;
     memset(buf, 0, (size_t)rows * stride);

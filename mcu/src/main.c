@@ -60,9 +60,13 @@ static void run_spectrogram(void) {
         if (!it8951_draw_area_flags(x, y, w, h, spectrogram_strip_band, EPD_MODE_FAST, IT8951_NO_WAIT_AFTER))
             restart("strip");
         if (spectrogram_sweep_done(drawn)) {
-            // end of a pass: clear the whole screen, then start the next sweep
-            // at 0 s with the frames that arrive after the clear
-            if (!it8951_draw(plot_render_spectro_bg_band, EPD_MODE_GC16)) restart("sweep clear");
+            // end of a pass: clear only the plot area (the axes and labels
+            // never change), then start the next sweep at 0 s with the frames
+            // that arrive after the clear. A smaller GC16 area draws less
+            // current; a supply sag during the clear froze the panel on
+            // hardware. Boot still clears the whole screen.
+            spectrogram_plan_clear(&x, &y, &w, &h);
+            if (!it8951_draw_area(x, y, w, h, spectrogram_strip_band, EPD_MODE_GC16)) restart("sweep clear");
             drawn = spectrogram_count();
             spectrogram_start_sweep(drawn);
             t_next = micros() + SG_STEP_US;
