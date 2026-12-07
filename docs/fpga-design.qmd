@@ -304,7 +304,6 @@ one idle `clk` before the next starts, about 2.8 ms for the whole frame.
 | `spi_cs_b` | P25 | MCU PA9 through SW7 |
 | `fft_busy` | P44 | Scope test point (adapter J3-15) |
 | `reset_b` | P34 | Dev board push button SW0, internal pull-up |
-| `uart_tx` | P14 | UPduino FT232H, USB serial to a PC (debug only) |
 
 : FPGA pin assignments (`fpga/Radiant/AVIPEe155/AVIPEe155.pdc`)
 

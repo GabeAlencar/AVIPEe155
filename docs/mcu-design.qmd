@@ -18,7 +18,7 @@ The firmware has two jobs that run at the same time:
   by SPI3 and DMA, and an interrupt on the FPGA's chip select hands each
   finished frame to the spectrogram code.
 - **Draw.** The main loop redraws the newest strip of the spectrogram every
-  0.2 s with the IT8951's fast A2 waveform, and redraws the whole screen with
+  0.2 s with the IT8951's fast A2 waveform, and clears the plot area with
   the slower GC16 waveform at the end of each 10 s sweep.
 
 The code is in [`mcu/src`](https://github.com/GabeAlencar/AVIPEe155/tree/mcu-display/mcu/src)
@@ -63,7 +63,7 @@ flowchart TD
     D -- yes --> E["Plan and draw the strip<br/>with A2, 16 rows at a time,<br/>DMA to the IT8951"]
     E --> G{"End of the<br/>10 s sweep?"}
     G -- no --> D
-    G -- yes --> H["GC16 full redraw,<br/>start the next sweep"]
+    G -- yes --> H["GC16 clear of the plot area,<br/>start the next sweep"]
     H --> D
     E -. display timed out .-> X["NVIC_SystemReset:<br/>boot again"]
     H -. display timed out .-> X
@@ -83,7 +83,7 @@ The receive path and the drawing path share only the frame ring in
 `spectrogram.c`. The interrupt writes a new column and then bumps a frame
 counter, and the main loop reads columns up to that counter, so the two never
 block each other. The ring holds 128 frames (about 2.5 s), which covers the
-full-screen redraw at the end of each sweep.
+GC16 clear at the end of each sweep.
 
 ### Reset Safety Net
 
@@ -94,9 +94,13 @@ instead of 3 s per transaction. When a draw call fails, `main.c` prints why on
 the debug terminal and calls `NVIC_SystemReset()`. The MCU then boots as if the
 reset button were pressed: it pulses the IT8951's `RST`, initializes it again,
 redraws the spectrogram background, and starts a new sweep. Boot does the same
-if the controller does not answer at all. This was added after the display
-stopped at the end of a sweep during testing (see
-[Results](results.qmd#summary)).
+if the controller does not answer at all.
+
+The safety net only sees a controller that stops answering. The freeze seen in
+the lab was different: a supply sag during the GC16 refresh stopped the panel
+while the controller kept reporting each update as done (see
+[Reliability](results.qmd#reliability)). That one is prevented by a smaller
+refresh and a solid supply, not by the firmware.
 
 ## Peripherals
 
@@ -186,9 +190,13 @@ bottom to 7.8 kHz (half the sample rate) at the top, and loudness as black ink.
 - **Shading.** The display has only black and white in A2, so each level is
   compared against a 4 × 4 ordered (Bayer) dither pattern, which turns louder
   bins into denser ink.
-- **End of sweep.** After the last column of a sweep the whole screen is
-  redrawn with GC16 to clear the ghosting that A2 leaves, and the next sweep
-  starts at 0 s with the frames that arrive after the clear.
+- **End of sweep.** After the last column of a sweep the plot area is
+  cleared with GC16 to remove the ghosting that A2 leaves, and the next sweep
+  starts at 0 s with the frames that arrive after the clear. The clear reuses
+  the strip code with no frames, so the empty plot matches the strips exactly.
+  Only the plot is refreshed, because the axes and labels never change and a
+  smaller GC16 area draws less current (162 mA peak instead of 183 mA). Boot
+  still clears the whole screen once.
 
 ::: {.callout-warning title="TODO (Gabe/Katie): screenshot of the spectrogram"}
 Add a photo of the display showing a full spectrogram sweep (for example a

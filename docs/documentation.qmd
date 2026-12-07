@@ -85,7 +85,7 @@ RAM.
 ### Full System Schematic
 
 ::: {.column-page}
-![Every connection in the final system. Pins are from the FPGA's constraint file (`fpga/Radiant/AVIPEe155/AVIPEe155.pdc`) and the MCU's `mcu/src/config.h`. The FPGA's SPI outputs reach the MCU through dev board DIP switch SW7 instead of jumper wires.](images/system-schematic.svg){fig-alt="Wiring schematic. The SPH0645 breakout's 3V pin goes to +3.3 V on adapter J3-2, and GND and SEL go to ground. The FPGA on the UPduino v3.1 drives bclk on P11 (J1-4) and ws on P6 (J1-5) to the microphone and reads sd on P48 (J1-7). The FPGA's spi_sck on P21, spi_mosi on P10 and spi_cs_b on P25 pass through three closed switches of dev board DIP switch SW7 to MCU pins PB3 (SPI3_SCK), PB5 (SPI3_MOSI) and PA9 (cs_b, EXTI9). PB4 is driven low as a shield. P44 fft_busy goes to a scope test point on J3-15, P34 reset_b goes to push button SW0, and P14 uart_tx goes to the UPduino's FT232H USB serial chip. The MCU connects to the e-paper HAT's 40-pin header: PA5 SPI1_SCK to pin 23 SCLK, PA12 SPI1_MOSI to pin 19 MOSI, pin 21 MISO to PA11 SPI1_MISO, PA8 to pin 24 CS, pin 18 HRDY to PB0, PB1 to pin 11 RST, +5V to pin 2 and GND to pin 6."}
+![Every connection in the final system. Pins are from the FPGA's constraint file (`fpga/Radiant/AVIPEe155/AVIPEe155.pdc`) and the MCU's `mcu/src/config.h`. The FPGA's SPI outputs reach the MCU through dev board DIP switch SW7 instead of jumper wires.](images/system-schematic.svg){fig-alt="Wiring schematic. The SPH0645 breakout's 3V pin goes to +3.3 V on adapter J3-2, and GND and SEL go to ground. The FPGA on the UPduino v3.1 drives bclk on P11 (J1-4) and ws on P6 (J1-5) to the microphone and reads sd on P48 (J1-7). The FPGA's spi_sck on P21, spi_mosi on P10 and spi_cs_b on P25 pass through three closed switches of dev board DIP switch SW7 to MCU pins PB3 (SPI3_SCK), PB5 (SPI3_MOSI) and PA9 (cs_b, EXTI9). PB4 is driven low as a shield. P44 fft_busy goes to a scope test point on J3-15 and P34 reset_b goes to push button SW0. The MCU connects to the e-paper HAT's 40-pin header: PA5 SPI1_SCK to pin 23 SCLK, PA12 SPI1_MOSI to pin 19 MOSI, pin 21 MISO to PA11 SPI1_MISO, PA8 to pin 24 CS, pin 18 HRDY to PB0, PB1 to pin 11 RST, +5V to pin 2 and GND to pin 6."}
 :::
 
 The FPGA to MCU link first went through the breadboard adapter's ribbon cable
@@ -152,8 +152,9 @@ things.
 The final code is on separate branches right now: the latest MCU firmware
 (the safety-net reset, the 1216 × 824 spectrogram and the clock fix) is on
 `fix-sweep-hang`, which is not pushed yet and builds on `mcu-display`, and the
-final FFT (`fft.sv` with `parity_steer.sv`) is on `fpga-simplified-final`.
-Merge them into `main` (with the `.pdc` using P21, P10 and P25), then:
+final FFT (`fft.sv` with `parity_steer.sv`) is on `fpga-simplified-final`,
+with the UART copy removed on `fpga-spi-only`. Merge them into `main` (with
+`parity_steer.sv` in the `.rdf` and the `.pdc` using P21, P10 and P25), then:
 
 - change every `mcu-display` link on the [MCU Design](mcu-design.qmd) page to
   `main`,

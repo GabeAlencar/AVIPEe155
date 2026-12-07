@@ -61,7 +61,6 @@
   <text class="pinr" x="562" y="234">spi_cs_b P25</text>
   <text class="pinl" x="368" y="379">P44 fft_busy</text>
   <text class="pinl" x="368" y="419">P34 reset_b</text>
-  <text class="pinl" x="368" y="459">P14 uart_tx</text>
 
   <!-- I2S wires: FPGA drives bclk and ws, mic drives sd -->
   <path class="wa" d="M360,265 L182,265"/>
@@ -79,9 +78,6 @@
   <path class="w" d="M360,415 L330,415"/>
   <text class="note" x="322" y="412" text-anchor="end">dev board push button SW0 to GND,</text>
   <text class="note" x="322" y="425" text-anchor="end">internal pull-up (active-low reset)</text>
-  <path class="w" d="M360,455 L330,455"/>
-  <text class="note" x="322" y="452" text-anchor="end">on-board FT232H RXD, USB serial to a PC</text>
-  <text class="note" x="322" y="465" text-anchor="end">(debug only, not needed for the display)</text>
 
   <!-- ===================== SW7 ===================== -->
   <rect class="sw" x="620" y="150" width="90" height="100" rx="4"/>

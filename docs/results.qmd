@@ -11,25 +11,48 @@ FFT was checked bit for bit against a software model on real microphone audio,
 and the SPI timing was checked on an oscilloscope. The main design change from
 the proposal is the screen: the display shows a spectrogram that scrolls
 across the panel instead of redrawing a bar graph, because an e-paper panel
-can update a narrow strip quickly but a full redraw takes about a second. The
-display timing numbers below are still being measured.
+can update a narrow strip quickly but a full redraw takes about a second. A
+few display timing numbers are still being measured.
 
 ### Reliability
 
-During testing the display sometimes stopped at the end of a 10 s sweep, when
-the whole screen is redrawn with GC16 before the next sweep. The firmware now
-has a safety net (see [Reset Safety Net](mcu-design.qmd#reset-safety-net)):
-every wait on the display controller times out after 3 s, and a timeout resets
-the MCU, which boots, redraws the screen and starts a new sweep. This fix is
-still being tested on the hardware.
+In the lab, with the system powered from a laptop's USB port, the display
+froze at the end of a 10 s sweep, partway through the GC16 refresh that clears
+the screen. It showed an inverted image and only a reset brought it back. The
+MCU kept running and receiving frames, and the display controller kept
+reporting every update as done, so the firmware had nothing to react to.
 
-::: {.callout-warning title="TODO (Gabe/Katie): final reliability result"}
-Once the safety-net firmware (`fix-sweep-hang`) has been tested on the board,
-replace the last sentence above with what was seen: how long it ran (for
-example "ran for 30 minutes, 180 sweeps"), how many times it reset itself
-(the RTT log prints "IT8951 timed out (...), restarting" each time), and, if
-the root cause of the stall was found, what it was. Do not claim it runs
-indefinitely unless that was tested.
+On a bench supply the system draws about 131 mA while strips update, and the
+full-screen GC16 refresh peaked at about 183 mA. Limiting the supply to
+0.135 A reproduced the lab failure exactly: the screen froze inverted during
+the refresh. The cause is the 5 V supply sagging under the refresh's current
+peak. Two changes fix it:
+
+- **A smaller refresh.** The end of a sweep now clears only the plot area
+  (1216 × 824 pixels instead of the full 1440 × 1072), which lowered the peak
+  to about 162 mA. The axes and labels never change, so they are drawn once at
+  boot.
+- **A solid supply.** The system runs from a bench supply at 5 V with a 0.5 A
+  limit instead of laptop USB, about three times the peak draw.
+
+The safety net (see [Reset Safety Net](mcu-design.qmd#reset-safety-net)) stays
+as a backstop: every wait on the display controller times out after 3 s, and a
+timeout resets the MCU, which boots, redraws the screen and starts a new sweep.
+It cannot catch a panel that freezes while the controller still answers, which
+is why the power fix matters.
+
+Starving the supply also showed one more failure: once, after the supply had
+sagged, the FPGA's internal oscillator kept running about 28% slow (36 frames/s
+instead of 50, so a sweep took 14 s instead of 10) until the UPduino was
+power-cycled. A sweep should take 10 s on a stopwatch; if it does not, the
+FPGA needs a power cycle.
+
+::: {.callout-warning title="TODO (Gabe): long run on the bench supply"}
+Add the result of the 90-minute run on the bench supply (5 V, 0.5 A limit)
+with the final firmware: how long it ran, whether the screen ever froze, and
+the MCU's uptime and reset flags read afterwards (uptime equal to the run time
+and no reset flags means it never reset). Do not claim it runs indefinitely
+beyond what was tested.
 :::
 
 ## Specifications
@@ -42,7 +65,7 @@ indefinitely unless that was tested.
 | The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | Replaced by a 10 s sweeping spectrogram of 0 to 7.8 kHz with a labeled frequency axis (ticks every 1 kHz), a labeled time axis, and dashed 1 kHz grid lines. A line plot of the newest frame is still available as a build option (`SPECTROGRAM 0`) | Changed |
 | The display shows the peak frequency in Hz | Removed from the spectrogram screen, where the whole spectrum over time is shown instead. The line-plot option still prints the loudest frequency in its title | Changed |
 | The display refresh starts within 750 ms of the end of an audio frame | Strips start every 0.2 s, so a frame waits at most about 0.2 s for the next strip to start (from the firmware's step time, not measured) | Not yet measured |
-| A new spectrum is fully drawn within 2 s | Each 0.2 s strip finishes its A2 update in about 185 ms (bring-up note), so new audio should be on screen within about 0.4 s (estimate). The full-screen GC16 redraw at the end of each sweep has not been timed | Not yet measured |
+| A new spectrum is fully drawn within 2 s | Each 0.2 s strip finishes its A2 update in 171 ms on average (RTT log), so new audio is on screen within about 0.4 s of arriving. The GC16 clear at the end of each sweep has not been timed separately | Met (strips measured) |
 | The MCU writes each image to the display over SPI with DMA in under 1 s | Every image is sent with SPI1 and DMA1. A full 1440 × 1072 1-bit image is 1,543,680 bits, 309 ms at 5 MHz (calculated, not counting the IT8951 handshakes). Strips are much smaller | Met in design, time not yet measured |
 
 : Results against the proposal's specifications
@@ -51,20 +74,14 @@ indefinitely unless that was tested.
 Measure and fill in the last three rows of the table and the display rows of
 [Timing Measurements](#timing-measurements), then update the Status column:
 
-- **Strip update time.** The firmware prints
-  `"... frames ok, ... bad, ... strips, ... ms per strip"` to the SEGGER RTT
-  terminal every 5 s. Record a few of those lines while audio plays and give
-  the ms per strip.
-- **Full-screen GC16 refresh time** at the end of a sweep (time the
-  `it8951_draw(..., EPD_MODE_GC16)` call with `micros()`, like the strips).
+- **GC16 clear time** at the end of a sweep (time the
+  `it8951_draw_area(..., EPD_MODE_GC16)` call with `micros()`, like the strips).
 - **DMA transfer time** for one full image and for one strip (time from the
   first `dma_start` to the last `dma_wait` in `it8951_draw_area_flags`, or a
   scope on the HAT's SCLK and CS).
 - **Sound-to-screen latency** (refresh start after the end of an audio frame):
   a scope on the FPGA's `cs_b` and the HAT's `HRDY`, or a 240 fps phone video
   of a clap.
-- **Frames received.** From the same RTT line, how many frames were good and
-  how many bad over a long run.
 :::
 
 ## FPGA FFT on Hardware
@@ -84,12 +101,9 @@ checked in simulation against expected outputs from Python (see the
 [FPGA Design](fpga-design.qmd#fft) page).
 :::
 
-::: {.callout-warning title="TODO (Gabe/Katie): rerun on the final bitstream"}
-If there is time, program the final `fpga_top` and run `fpga/model/fft_live.py`
-with `fft_spi_check.py` (or the live section of `hw_fft_full.ipynb`) to confirm
-the final FFT is still bit-exact on hardware, and update this section with the
-result.
-:::
+The final `fpga_top` sends frames only over SPI to the MCU; the USB serial
+copy used for these captures was removed. The final FFT was checked against
+the Python model in simulation (`fpga_top_tb` with `fft_spi_check.py`).
 
 ### Bit-exact check
 
@@ -151,8 +165,14 @@ louder, so only it can be the loudest bin.
 | FFT run time per frame (`fft_busy` high) | 467.8 µs | about 0.45 ms | Scope |
 | SPI frame (`cs_b` low) | 2.858 ms | 2.8 ms | Scope |
 | SCLK pulses per frame | 8,224 | 514 × 16 = 8,224 | Scope |
-| A2 strip update on the panel | about 185 ms | under the 0.2 s step | Bring-up note in `mcu/src/spectrogram.h` |
-| GC16 full-screen redraw | TODO | under 1 s (Waveshare) | RTT log |
+| A2 strip update on the panel | 171 ms average | under the 0.2 s step | RTT log, 24 strips per 5 s |
+| GC16 clear of the plot area | TODO | under 1 s (Waveshare) | RTT log |
+| IT8951 boot after `RST` (until `HRDY` rises) | 1.86 s | none given | `micros()` on the board, 3 resets |
+| Frames received over SPI | 125,000 good, 0 bad (40 min) | every frame | `fpga_link_good` and `fpga_link_bad` read over J-Link |
+| Supply current while strips update | 131 mA | none given | Bench supply readout |
+| Peak supply current, full-screen GC16 | 183 mA | none given | Bench supply readout |
+| Peak supply current, plot-area GC16 | 162 mA | none given | Bench supply readout |
+| Supply limit that froze the display | 0.135 A | none given | Bench supply current limit |
 | DMA transfer of one full image | TODO | 309 ms (calculated) | Timer or scope |
 
 : Timing measurements

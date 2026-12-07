@@ -23,7 +23,7 @@ loudness in dB, and draws a spectrogram that sweeps across the screen every
 10 s: time runs left to right, frequency bottom to top, and louder sounds are
 darker. The e-paper uses an IT8951 controller that the MCU drives over a second
 SPI port with DMA, redrawing only a narrow strip at the scan line every 0.2 s
-so the slow display can keep up, and clearing the whole screen once per sweep.
+so the slow display can keep up, and clearing the plot once per sweep.
 
 The spectrum covers 0 to 7.8 kHz with 30.6 Hz bins. In a hardware test of the
 FFT on recorded microphone audio, the FPGA's output matched a bit-exact software
