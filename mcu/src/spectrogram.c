@@ -72,6 +72,19 @@ static uint32_t last_seq;        // newest frame drawn in this strip
 static int      last_col;        // its sweep column
 static const column_t *xcol[SG_W];   // frame for each x of the strip, or 0
 
+// Panel area of the strip sx0..sx1, the full plot height.
+static void strip_area(int *px, int *py, int *pw, int *ph) {
+#if ROTATE_180
+    *px = IMG_W - sx1;
+    *py = IMG_H - SG_Y1;
+#else
+    *px = sx0;
+    *py = SG_Y0;
+#endif
+    *pw = sx1 - sx0;
+    *ph = SG_H;
+}
+
 uint32_t spectrogram_plan_strip(uint32_t drawn, uint32_t newest,
                                 int *px, int *py, int *pw, int *ph) {
     if (drawn < sweep_base) drawn = sweep_base;
@@ -105,16 +118,7 @@ uint32_t spectrogram_plan_strip(uint32_t drawn, uint32_t newest,
         }
         xcol[x - sx0] = p;
     }
-
-#if ROTATE_180
-    *px = IMG_W - sx1;
-    *py = IMG_H - SG_Y1;
-#else
-    *px = sx0;
-    *py = SG_Y0;
-#endif
-    *pw = sx1 - sx0;
-    *ph = SG_H;
+    strip_area(px, py, pw, ph);
     return newest;
 }
 
@@ -123,15 +127,7 @@ void spectrogram_plan_clear(int *px, int *py, int *pw, int *ph) {
     sx1 = SG_X1;
     bar_x0 = bar_x1 = -1;                                // no scan line
     for (int x = sx0; x < sx1; x++) xcol[x - sx0] = 0;   // no frames
-#if ROTATE_180
-    *px = IMG_W - sx1;
-    *py = IMG_H - SG_Y1;
-#else
-    *px = sx0;
-    *py = SG_Y0;
-#endif
-    *pw = sx1 - sx0;
-    *ph = SG_H;
+    strip_area(px, py, pw, ph);
 }
 
 void spectrogram_strip_band(uint8_t *buf, int y0, int rows) {
