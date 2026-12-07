@@ -48,9 +48,6 @@ uint32_t spectrogram_count(void);
 uint32_t spectrogram_plan_strip(uint32_t drawn, uint32_t newest,
                                 int *px, int *py, int *pw, int *ph);
 
-// Plan a blank plot area (grid only), for clearing ghosts after a sweep.
-void spectrogram_plan_clear(int *px, int *py, int *pw, int *ph);
-
 // Start a new sweep at the left edge with the frame after `last`.
 void spectrogram_start_sweep(uint32_t last);
 

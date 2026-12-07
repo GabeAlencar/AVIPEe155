@@ -18,6 +18,9 @@ typedef struct {
     uint8_t  lvl[BINS];     // loudness 0 (white) .. 255 (black)
 } column_t;
 
+// 20 log10(32767 / 2): 0 dB is a full-scale sine, as in spectrum.c
+#define FULL_SCALE_DB 84.28813f
+
 static column_t          ring[SG_RING];
 static volatile uint32_t count;
 
@@ -49,7 +52,7 @@ void spectrogram_push(const uint16_t *words) {
     for (int k = 0; k < BINS; k++) {
         float re = x[2 * k], im = x[2 * k + 1];
         float p = re * re + im * im;
-        float db = 10.0f * log10f(p + 0.25f) - 20.0f * log10f(32767.0f / 2.0f);
+        float db = 10.0f * log10f(p + 0.25f) - FULL_SCALE_DB;
         float t = (db - SG_DB_MIN) * (255.0f / (SG_DB_MAX - SG_DB_MIN));
         int lvl = t < 0 ? 0 : t > 255 ? 255 : (int)t;
         col->lvl[k] = (uint8_t)lvl;
@@ -115,22 +118,6 @@ uint32_t spectrogram_plan_strip(uint32_t drawn, uint32_t newest,
     return newest;
 }
 
-void spectrogram_plan_clear(int *px, int *py, int *pw, int *ph) {
-    sx0 = SG_X0;
-    sx1 = SG_X1;
-    bar_x0 = bar_x1 = -1;
-    for (int x = sx0; x < sx1; x++) xcol[x - sx0] = 0;
-#if ROTATE_180
-    *px = IMG_W - sx1;
-    *py = IMG_H - SG_Y1;
-#else
-    *px = sx0;
-    *py = SG_Y0;
-#endif
-    *pw = sx1 - sx0;
-    *ph = SG_H;
-}
-
 void spectrogram_strip_band(uint8_t *buf, int y0, int rows) {
     const int w = sx1 - sx0, stride = w / 8;
     memset(buf, 0, (size_t)rows * stride);
@@ -143,7 +130,6 @@ void spectrogram_strip_band(uint8_t *buf, int y0, int rows) {
 #endif
         int from_bottom = SG_Y1 - 1 - y;                 // 0 at 0 Hz
         int bin = 1 + from_bottom * (BINS - 1) / SG_H;
-        int hz = (int)(bin * FS_HZ / FFT_N);
         int grid = 0;                                    // within 1 row of a kHz line
         for (int d = 0; d <= 1 && !grid; d++) {
             int fb = from_bottom - d;
