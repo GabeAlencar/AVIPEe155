@@ -131,7 +131,7 @@ In the main loop, every 0.2 s:
    out to 32-pixel boundaries.
 2. Each level is compared against a 4 × 4 ordered (Bayer) dither pattern,
    since A2 has only black and white. Louder bins get denser ink.
-3. The strip is updated with A2. An A2 strip update took about 185 ms on this
+3. The strip is updated with A2. An A2 strip update takes 171 ms on average on this
    panel, which sets the 0.2 s step.
 
 After the last column of a sweep, the plot area is cleared with GC16 to remove
