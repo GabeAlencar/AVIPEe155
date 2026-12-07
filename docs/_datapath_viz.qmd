@@ -1,232 +1,139 @@
 ```{=html}
 <div class="avz" id="avz">
 <style>
-.avz { border: 1px solid #dee2e6; border-radius: 10px; padding: 8px 10px 4px; margin: .5rem 0 1.5rem; background: #fff; }
-.avz { overflow-x: auto; }
-.avz svg { width: 100%; min-width: 760px; height: auto; display: block; font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
-.avz .mv { transition: transform .7s cubic-bezier(.4,0,.2,1), opacity .5s ease; transform-box: view-box; transform-origin: 0 0; }
-.avz .fast { transition: transform .45s cubic-bezier(.4,0,.2,1), opacity .3s ease; }
-.avz .snap, .avz .snap * { transition: none !important; }
-.avz .avz-fade { transition: opacity .4s, fill .3s; }
-.avz .bit.hot { fill: #2f6fdb; }
-.avz .pcm .top { opacity: .12; }
-.avz .pcm .low { fill: #2a9d5c; }
-.avz .dc .low, .avz .dc .top { fill: #c0662b; }
-.avz .strip.full { stroke: #2f6fdb; stroke-width: 3; }
-.avz .on { opacity: 1 !important; }
-.avz .lbl { font-size: 14px; fill: #46535f; text-anchor: middle; }
-.avz .ttl { font-size: 13px; fill: #6b7783; font-weight: 600; text-anchor: start; }
-.avz .note { font-size: 12px; fill: #46535f; }
-.avz .cell { transition: fill .25s; }
-.avz .stage { transition: fill .2s; }
-.avz .stage.done { fill: #2f6fdb; }
-.avz .wd { transition: fill .15s; }
-.avz .wd.sent { fill: #2a9d5c; }
+.avz { border: 1px solid #dee2e6; border-radius: 10px; padding: 10px 12px 6px; margin: .5rem 0 1.5rem; background: #fff; overflow-x: auto; }
+.avz svg { width: 100%; min-width: 760px; height: auto; display: block; margin: 0 auto; font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+.avz .avz-box { fill: #f7f8fa; stroke: #d5dbe1; stroke-width: 1.5; transition: fill .25s, stroke .25s; }
+.avz .avz-on .avz-box { fill: #eaf1fd; stroke: #2f6fdb; stroke-width: 2.5; }
+.avz .avz-t { font-size: 15px; font-weight: 700; fill: #26313b; text-anchor: middle; }
+.avz .avz-s { font-size: 12px; fill: #5b6772; text-anchor: middle; }
+.avz .avz-cap { font-size: 15px; fill: #26313b; text-anchor: middle; }
+.avz .avz-mv { transition: transform .6s cubic-bezier(.4,0,.2,1), opacity .4s; transform-box: view-box; transform-origin: 0 0; }
+.avz .avz-snap, .avz .avz-snap * { transition: none !important; }
+.avz .avz-tr { transition: fill .2s, opacity .3s; }
 </style>
-<svg viewBox="0 0 960 470" role="img" aria-label="Animation of the FPGA signal chain. Each 64-bit I2S frame from the microphone carries one 18-bit sample. Three samples add into a 20-bit sum, the running average is subtracted and the result is clamped to a 16-bit PCM sample, which goes into a ring buffer of the newest 512 samples. Every 312 samples the 512 samples go through the FFT, and the first 256 bins X[0] to X[255] go out to the MCU as a 514-word SPI frame, with a copy on the UART.">
-  <g class="row1"></g>
-  <line x1="12" y1="232" x2="948" y2="232" stroke="#e3e7eb"/>
-  <g class="row2"></g>
+<svg viewBox="0 0 960 262" role="img" aria-label="Animation of the FPGA signal chain: the microphone sends 18-bit samples over I2S, three samples are added, the running average is subtracted to give a 16-bit sample, samples fill a ring buffer of the last 512, every 312 new samples the 512-point FFT runs, and the 256 bins go to the MCU over SPI.">
+  <defs><marker id="avz-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#9aa5b1"/></marker></defs>
 </svg>
 </div>
 <script>
 (function () {
-  var root = document.getElementById('avz'), NS = 'http://www.w3.org/2000/svg';
-  var svg = root.querySelector('svg'), R1 = root.querySelector('.row1'), R2 = root.querySelector('.row2');
-  function el(parent, tag, attrs, text) {
-    var e = document.createElementNS(NS, tag);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    parent.appendChild(e); return e;
-  }
-  function T(e, x, y, sx, sy, op) {
-    e.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + (sx === undefined ? 1 : sx) + ',' + (sy === undefined ? 1 : sy) + ')';
-    if (op !== undefined) e.style.opacity = op;
-  }
-  function snap(e, f) { e.classList.add('snap'); f(); void e.getBoundingClientRect(); e.classList.remove('snap'); }
+  var root = document.getElementById('avz'), svg = root.querySelector('svg'), NS = 'http://www.w3.org/2000/svg';
+  function el(p, tag, a, txt) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; p.appendChild(e); return e; }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-  function bar(parent, n, fill, cls) {     // n bits as a row of 8x16 cells
-    var g = el(parent, 'g', {class: 'mv'});
-    for (var i = 0; i < n; i++) el(g, 'rect', {x: i * 9, y: 0, width: 8, height: 16, rx: 1.5, fill: fill, class: 'avz-fade ' + (cls ? cls(i) : '')});
-    g.style.opacity = 0; return g;
-  }
+  function T(e, x, y, op) { e.style.transform = 'translate(' + x + 'px,' + y + 'px)'; if (op !== undefined) e.style.opacity = op; }
+  function snap(e, f) { e.classList.add('avz-snap'); f(); void e.getBoundingClientRect(); e.classList.remove('avz-snap'); }
 
-  // ================= row 1: microphone to frame =================
-  el(R1, 'text', {class: 'ttl', x: 20, y: 22}, 'i2s_receiver → sum_of_3 → dc_removal → ring_buffer');
-  // one I2S frame: 64 bclk. Left slot: 1 delay bit, 18 data bits, 13 zero bits. Right slot unused.
-  var bits = [];
-  for (var i = 0; i < 64; i++) {
-    var data = i >= 1 && i <= 18, left = i < 32;
-    var r = el(R1, 'rect', {x: 20 + i * 5, y: 70, width: 4, height: 18, rx: 1,
-      fill: data ? '#eef1f4' : (left ? '#c3cad2' : '#eef1f4'), class: data ? 'bit avz-fade' : ''});
-    if (data) bits.push(r);
-  }
-  el(R1, 'text', {class: 'note', x: 20, y: 62}, 'sd: 18 data bits after a 1-bit delay');
-  el(R1, 'text', {class: 'lbl', x: 180, y: 112}, 'mic: one I2S frame = 64 bclk');
-  el(R1, 'text', {class: 'lbl', x: 180, y: 130}, '3 MHz bclk → 1 sample at 46.875 kHz');
-
-  var b = [0, 1, 2].map(function () { return bar(R1, 18, '#2f6fdb'); });
-  var sum = bar(R1, 20, '#7b4fc9', function (i) { return i < 4 ? 'top' : 'low'; });
-  var dcTag = el(R1, 'text', {class: 'note avz-fade', x: 452, y: 72, 'text-anchor': 'middle', fill: '#c0662b', 'font-weight': 700, opacity: 0}, '− running average');
-  var clTag = el(R1, 'text', {class: 'note avz-fade', x: 452, y: 72, 'text-anchor': 'middle', fill: '#2a9d5c', 'font-weight': 700, opacity: 0}, 'clamp to 16 bits');
-  el(R1, 'text', {class: 'lbl', x: 452, y: 176}, '3 × 18 bit → 20-bit sum (15.625 kHz)');
-  el(R1, 'text', {class: 'lbl', x: 452, y: 194}, '− DC average, clamp → 16-bit pcm');
-
-  var X0 = 640, MID = 120, PITCH = 5, NCOL = 60, KEEP = 23;   // 60 columns stand for 512 samples; 23 for the 200 kept
-  var strip = el(R1, 'rect', {class: 'strip', x: 636, y: 58, width: 308, height: 124, rx: 6, fill: '#eef1f4', stroke: '#c9d0d8', 'stroke-width': 1.5});
-  el(R1, 'line', {x1: 636, y1: MID, x2: 944, y2: MID, stroke: '#d5dbe1'});
-  var cols = el(R1, 'g', {class: 'mv'});
-  var drop = el(R1, 'rect', {class: 'mv', x: 0, y: 0, width: 1, height: 1, fill: '#2a9d5c'}); drop.style.opacity = 0;
-  var ready = el(R1, 'text', {class: 'avz-fade', x: 790, y: 50, 'font-size': 14, 'font-weight': 700, fill: '#2f6fdb', 'text-anchor': 'middle', opacity: 0}, 'frame_ready → FFT');
-  el(R1, 'text', {class: 'lbl', x: 790, y: 200}, 'ring buffer: newest 512 samples');
-  el(R1, 'text', {class: 'lbl', x: 790, y: 218}, 'new frame every 312 (keeps 200) ≈ 20 ms');
-
-  // ================= row 2: FFT and output =================
-  el(R2, 'text', {class: 'ttl', x: 20, y: 254}, 'fft_controller → fft → spi_frame_tx, uart_frame_tx');
-  // the FFT, as one block
-  var FX = 250, FY = 272, FW = 300, FH = 70;
-  var fbox = el(R2, 'rect', {x: FX, y: FY, width: FW, height: FH, rx: 8, fill: '#f4f6f8', stroke: '#c9d0d8', 'stroke-width': 1.5});
-  var fprog = el(R2, 'rect', {x: FX + 10, y: FY + FH - 16, width: 0, height: 6, rx: 3, fill: '#2f6fdb'});
-  el(R2, 'rect', {x: FX + 10, y: FY + FH - 16, width: FW - 20, height: 6, rx: 3, fill: 'none', stroke: '#c9d0d8'});
-  el(R2, 'text', {x: FX + FW / 2, y: FY + 26, 'font-size': 15, 'font-weight': 700, 'text-anchor': 'middle', fill: '#2b3640'}, '512-point FFT');
-  el(R2, 'text', {class: 'note', x: FX + FW / 2, y: FY + 44, 'text-anchor': 'middle'}, 'fft_controller + fft, in block RAM');
-  el(R2, 'text', {class: 'lbl', x: FX + FW / 2, y: FY + FH + 22}, '512 samples in, 256 complex bins out');
-  el(R2, 'text', {class: 'lbl', x: FX + FW / 2, y: FY + FH + 40}, '≈ 4.6k clk (0.4 ms), scaled to FFT / 512');
-  var flyers = [];
-  for (var f = 0; f < 24; f++) { var d = el(R2, 'rect', {class: 'mv fast', x: 0, y: 0, width: 4, height: 4, rx: 1, fill: '#2a9d5c'}); d.style.opacity = 0; flyers.push(d); }
-  el(R2, 'line', {x1: FX + FW + 4, y1: FY + FH / 2, x2: 626, y2: FY + FH / 2, stroke: '#9aa5b1', 'stroke-width': 1.5});
-
-  // spectrum X[0..255] (32 bars) and the SPI frame
-  var SX = 640, SB = 330, NB = 32, bars = [];
-  el(R2, 'line', {x1: SX - 4, y1: SB, x2: SX + NB * 9.5, y2: SB, stroke: '#c9d0d8'});
-  for (var k = 0; k < NB; k++) bars.push(el(R2, 'rect', {class: 'avz-fade', x: SX + k * 9.5, y: SB, width: 7.5, height: 0, fill: '#2f6fdb', opacity: 0}));
-  el(R2, 'text', {class: 'note', x: SX, y: 270}, '|X[k]|, k = 0..255 (real input: the other half mirrors)');
-  var words = ['A55A', 'frm|sh', 're 0', 'im 0', 're 1', 'im 1', 're 2', 'im 2', '…', 're 255', 'im 255'], wd = [];
-  var wx = SX - 4;
-  words.forEach(function (w) {
-    var wdth = w === '…' ? 16 : 30;
-    wd.push(el(R2, 'rect', {class: 'wd', x: wx, y: 344, width: wdth - 2, height: 18, rx: 2, fill: w === '…' ? '#fff' : '#eef1f4', stroke: w === '…' ? 'none' : '#c9d0d8'}));
-    el(R2, 'text', {x: wx + (wdth - 2) / 2, y: 357, 'font-size': 9, 'text-anchor': 'middle', fill: '#46535f'}, w);
-    wx += wdth;
+  // six stages, centered: 6 x 130 + 5 x 26 = 910
+  var BW = 130, GAP = 26, X0 = 25, Y0 = 20, BH = 180;
+  var names = [['Microphone', '18-bit samples, I2S'], ['Sum of 3', '46.9 → 15.6 kHz'], ['Remove DC', '16-bit sample'],
+               ['Ring buffer', 'last 512 samples'], ['FFT', '512-point'], ['SPI to MCU', '256 bins, 3 MHz']];
+  var box = names.map(function (n, i) {
+    var g = el(svg, 'g', {}), x = X0 + i * (BW + GAP);
+    el(g, 'rect', {class: 'avz-box', x: x, y: Y0, width: BW, height: BH, rx: 10});
+    el(g, 'text', {class: 'avz-t', x: x + BW / 2, y: Y0 + 26}, n[0]);
+    el(g, 'text', {class: 'avz-s', x: x + BW / 2, y: Y0 + BH - 14}, n[1]);
+    if (i < 5) el(svg, 'line', {x1: x + BW + 3, y1: Y0 + BH / 2, x2: x + BW + GAP - 3, y2: Y0 + BH / 2, stroke: '#9aa5b1', 'stroke-width': 2, 'marker-end': 'url(#avz-ah)'});
+    return {g: g, x: x, cx: x + BW / 2};
   });
-  var pkt = el(R2, 'g', {class: 'mv'});
-  el(pkt, 'rect', {x: 0, y: 0, width: 30, height: 18, rx: 3, fill: '#2a9d5c'});
-  el(pkt, 'text', {x: 15, y: 13, 'font-size': 10, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 700}, 'SPI');
-  pkt.style.opacity = 0;
-  el(R2, 'text', {class: 'lbl', x: 790, y: 390}, 'SPI → MCU: 514 × 16-bit words, mode 0,');
-  el(R2, 'text', {class: 'lbl', x: 790, y: 408}, '3 MHz, cs_b low ≈ 2.7 ms');
-  el(R2, 'text', {class: 'lbl', x: 790, y: 432}, 'UART → PC: same words + checksum, 750 kbaud');
+  var cap = el(svg, 'text', {class: 'avz-cap', x: 480, y: 238}, '');
+  function stage(i, text) { box.forEach(function (b, j) { b.g.classList.toggle('avz-on', j === i); }); cap.textContent = text; }
+  var MY = Y0 + 96;      // middle of each picture
 
-  // ================= state =================
-  var amps = [], n = 0;
-  function amp(i) { return 46 * (0.6 * Math.sin(i * 0.42) + 0.4 * Math.sin(i * 1.3)) * (0.55 + 0.45 * Math.sin(i * 0.06)); }
-  function addCol(i, a) {
-    return el(cols, 'rect', {class: 'avz-fade', x: X0 + i * PITCH, width: PITCH - 1, y: a >= 0 ? MID - a : MID, height: Math.max(Math.abs(a), 1), fill: '#2a9d5c'});
+  // 1. microphone: 18 data bits
+  var bits = [];
+  for (var i = 0; i < 18; i++) bits.push(el(svg, 'rect', {class: 'avz-tr', x: box[0].cx - 54 + i * 6, y: MY - 12, width: 5, height: 24, rx: 1, fill: '#d5dbe1'}));
+
+  // 2. sum of 3: three bars that merge into one
+  var three = [0, 1, 2].map(function (k) {
+    var r = el(svg, 'rect', {class: 'avz-mv', x: box[1].cx - 45, y: MY - 28, width: 90, height: 12, rx: 3, fill: '#2f6fdb'});
+    T(r, 0, k * 22); return r;
+  });
+  var sum = el(svg, 'rect', {class: 'avz-mv', x: box[1].cx - 50, y: MY - 8, width: 100, height: 16, rx: 3, fill: '#7b4fc9'});
+  sum.style.opacity = 0;
+
+  // 3. remove DC: a wave sitting above the zero line moves onto it
+  el(svg, 'line', {x1: box[2].cx - 50, x2: box[2].cx + 50, y1: MY, y2: MY, stroke: '#c9d0d8', 'stroke-dasharray': '4 3'});
+  var d = 'M' + (box[2].cx - 50) + ' ' + MY;
+  for (var t = 2; t <= 100; t += 2) d += ' L' + (box[2].cx - 50 + t) + ' ' + (MY - 16 * Math.sin(t / 100 * 4 * Math.PI) * (0.6 + 0.4 * Math.sin(t / 30)));
+  var wave = el(svg, 'path', {class: 'avz-mv', d: d, fill: 'none', stroke: '#2a9d5c', 'stroke-width': 2.5});
+
+  // 4. ring buffer: columns of samples
+  var RW = 110, RN = 40, KEEP = 16, RX = box[3].cx - RW / 2;
+  el(svg, 'line', {x1: RX, x2: RX + RW, y1: MY, y2: MY, stroke: '#d5dbe1'});
+  var ringG = el(svg, 'g', {}), amps = [], n = 0;
+  function amp(i) { return 28 * (0.6 * Math.sin(i * 0.42) + 0.4 * Math.sin(i * 1.3)) * (0.55 + 0.45 * Math.sin(i * 0.06)); }
+  function drawRing() {
+    while (ringG.firstChild) ringG.removeChild(ringG.firstChild);
+    amps.forEach(function (a, k) { el(ringG, 'rect', {x: RX + k * RW / RN, y: a >= 0 ? MY - a : MY, width: RW / RN - .6, height: Math.max(Math.abs(a), 1), fill: '#2a9d5c'}); });
   }
-  function render() { while (cols.firstChild) cols.removeChild(cols.firstChild); amps.forEach(function (a, i) { addCol(i, a); }); }
-  function push() { var a = amp(n++); amps.push(a); addCol(amps.length - 1, a); }
+  function push() { amps.push(amp(n++)); drawRing(); }
   for (var j = 0; j < KEEP; j++) push();
 
-  function spectrum() {      // magnitude of the DFT of the frame shown, first half
+  // 5. FFT: spectrum bars
+  var NB = 20, FB = MY + 30, fb = [];
+  el(svg, 'line', {x1: box[4].cx - 52, x2: box[4].cx + 52, y1: FB, y2: FB, stroke: '#d5dbe1'});
+  for (var k = 0; k < NB; k++) fb.push(el(svg, 'rect', {x: box[4].cx - 50 + k * 5, y: FB, width: 4, height: 0, fill: '#2f6fdb'}));
+  function spectrum() {
     var m = [];
     for (var k = 0; k < NB; k++) {
-      var re = 0, im = 0, kk = k * (NCOL / 2) / NB;
-      for (var t = 0; t < NCOL; t++) { var w = 2 * Math.PI * kk * t / NCOL; re += amps[t] * Math.cos(w); im -= amps[t] * Math.sin(w); }
+      var re = 0, im = 0, kk = k * (RN / 2) / NB;
+      for (var t = 0; t < amps.length; t++) { var w = 2 * Math.PI * kk * t / RN; re += amps[t] * Math.cos(w); im -= amps[t] * Math.sin(w); }
       m.push(Math.sqrt(re * re + im * im));
     }
     var mx = Math.max.apply(null, m) || 1;
-    return m.map(function (v) { return 52 * v / mx; });
+    return m.map(function (v) { return Math.max(2, 62 * v / mx); });
   }
+  function setBar(k, h) { fb[k].setAttribute('y', FB - h); fb[k].setAttribute('height', h); }
 
-  async function sample() {
-    // three I2S frames give three 18-bit samples that stack up
-    for (var k = 0; k < 3; k++) {
-      bits.forEach(function (x) { x.classList.add('hot'); });
-      snap(b[k], function () { T(b[k], 25, 71, 5 / 9, 1, 1); });
-      await wait(300);
-      T(b[k], 371, 62 + 24 * k);
-      await wait(220);
-      bits.forEach(function (x) { x.classList.remove('hot'); });
-      await wait(420);
-    }
-    // they add into one 20-bit sum
-    snap(sum, function () { sum.classList.remove('pcm'); sum.classList.remove('dc'); T(sum, 362, 86, 1, 1, 0); });
-    b.forEach(function (x) { T(x, 371, 86, 1, 1, 0); });
-    T(sum, 362, 86, 1, 1, 1);
-    await wait(800);
-    // the running average is subtracted
-    sum.classList.add('dc'); dcTag.classList.add('on');
-    await wait(800);
-    // and the difference is clamped to 16 bits
-    dcTag.classList.remove('on'); sum.classList.remove('dc'); sum.classList.add('pcm'); clTag.classList.add('on');
-    await wait(800);
-    clTag.classList.remove('on');
-    // it shrinks to one sample and drops into the ring buffer
-    var a = amp(n), x = X0 + amps.length * PITCH;
-    snap(drop, function () { T(drop, 398, 86, 144, 16, 1); });
-    T(sum, 362, 86, 1, 1, 0);
-    T(drop, x, a >= 0 ? MID - a : MID, PITCH - 1, Math.max(Math.abs(a), 1), 1);
-    await wait(700);
-    push(); drop.style.opacity = 0;
-  }
+  // 6. SPI: words go out in order
+  var words = [];
+  for (var r = 0; r < 4; r++) for (var c = 0; c < 6; c++)
+    words.push(el(svg, 'rect', {class: 'avz-tr', x: box[5].cx - 47 + c * 16, y: MY - 32 + r * 17, width: 14, height: 14, rx: 2, fill: '#e3e7eb'}));
 
-  async function fft() {
-    // the 512 samples go into the FFT
-    for (var q = 0; q < flyers.length; q++) {
-      var c = Math.round(q * (NCOL - 1) / (flyers.length - 1)), d = flyers[q], ca = amps[c];
-      snap(d, function () { T(d, X0 + c * PITCH, ca >= 0 ? MID - Math.min(ca, 4) : MID, 1, 1, 1); });
-      T(d, FX + 20 + (q % 12) * 22, FY + 50 + (q >= 12 ? 4 : 0));
-      (function (d) { setTimeout(function () { d.style.opacity = 0; }, 450); })(d);
-      await wait(40);
-    }
-    await wait(500);
-    // it runs
-    fbox.setAttribute('stroke', '#2f6fdb');
-    for (var t = 1; t <= 20; t++) { fprog.setAttribute('width', (FW - 20) * t / 20); await wait(60); }
-    fbox.setAttribute('stroke', '#c9d0d8');
-    // read out X[0..255]
-    var m = spectrum();
-    bars.forEach(function (bb, k) {
-      bb.setAttribute('y', SB - Math.max(m[k], 1)); bb.setAttribute('height', Math.max(m[k], 1)); bb.style.opacity = 1;
-    });
-    await wait(900);
-    // pack and send the SPI frame
-    for (var w = 0; w < wd.length; w++) { if (words[w] !== '…') wd[w].classList.add('sent'); await wait(70); }
-    snap(pkt, function () { T(pkt, SX - 4, 366, 1, 1, 1); });
-    T(pkt, 912, 366, 1, 1, 0);
-    await wait(900);
-  }
-
-  function resetRow2() {
-    fprog.setAttribute('width', 0);
-    bars.forEach(function (bb) { bb.style.opacity = 0; });
-    wd.forEach(function (w) { w.classList.remove('sent'); });
+  function resetAll() {
+    bits.forEach(function (b) { b.setAttribute('fill', '#d5dbe1'); });
+    three.forEach(function (r, k) { snap(r, function () { T(r, 0, k * 22, 1); }); });
+    snap(sum, function () { sum.style.opacity = 0; });
+    snap(wave, function () { T(wave, 0, -18); });
+    for (var k = 0; k < NB; k++) setBar(k, 0);
+    words.forEach(function (w) { w.setAttribute('fill', '#e3e7eb'); });
   }
 
   async function cycle() {
-    await sample();
-    // more samples arrive the same way until 312 new ones are in
-    while (amps.length < NCOL) { push(); await wait(45); }
-    strip.classList.add('full'); ready.classList.add('on');
-    await wait(700);
-    await fft();
-    strip.classList.remove('full'); ready.classList.remove('on');
-    // keep the newest 200 samples for the next frame
-    var gone = Array.prototype.slice.call(cols.children, 0, NCOL - KEEP);
-    gone.forEach(function (c) { c.style.opacity = 0; });
-    T(cols, -(NCOL - KEEP) * PITCH, 0);
-    await wait(800);
-    amps = amps.slice(NCOL - KEEP);
-    snap(cols, function () { T(cols, 0, 0); render(); });
-    resetRow2();
+    resetAll();
+    stage(0, 'The microphone sends one 18-bit sample per I2S frame.');
+    for (var s = 0; s < 3; s++) {
+      for (var i = 0; i < 18; i++) { bits[i].setAttribute('fill', '#2f6fdb'); await wait(18); }
+      await wait(150); bits.forEach(function (b) { b.setAttribute('fill', '#d5dbe1'); }); await wait(120);
+    }
+    stage(1, 'Three samples are added, so 46.9 kHz becomes 15.6 kHz.');
+    await wait(500);
+    three.forEach(function (r) { T(r, 0, 22, 0); });
+    sum.style.opacity = 1;
+    await wait(1200);
+    stage(2, 'The running average is subtracted, leaving a 16-bit sample.');
     await wait(400);
+    T(wave, 0, 0);
+    await wait(1300);
+    stage(3, 'Samples fill the ring buffer. Every 312 new samples start a frame.');
+    while (amps.length < RN) { push(); await wait(60); }
+    await wait(500);
+    stage(4, 'The FFT turns the newest 512 samples into 256 frequency bins.');
+    var m = spectrum();
+    for (var k = 0; k < NB; k++) { setBar(k, m[k]); await wait(35); }
+    await wait(900);
+    stage(5, 'The bins go to the MCU over SPI, one frame every 20 ms.');
+    for (var w = 0; w < words.length; w++) { words[w].setAttribute('fill', w === 0 ? '#2a9d5c' : '#7fc49c'); await wait(55); }
+    await wait(1200);
+    amps = amps.slice(RN - KEEP); drawRing();
   }
 
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    while (amps.length < NCOL) push();
-    var m0 = spectrum();
-    bars.forEach(function (bb, k) { bb.setAttribute('y', SB - Math.max(m0[k], 1)); bb.setAttribute('height', Math.max(m0[k], 1)); bb.style.opacity = 1; });
-    fprog.setAttribute('width', FW - 20);
+    while (amps.length < RN) push();
+    T(wave, 0, 0); three.forEach(function (r) { r.style.opacity = 0; }); sum.style.opacity = 1;
+    var m0 = spectrum(); for (var k0 = 0; k0 < NB; k0++) setBar(k0, m0[k0]);
+    cap.textContent = 'Microphone, sum of 3, remove DC, ring buffer, FFT, then SPI to the MCU.';
     return;
   }
   (async function () { while (true) await cycle(); })();
