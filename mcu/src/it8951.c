@@ -277,7 +277,11 @@ int it8951_reset(it8951_info_t *info) {
     digitalWrite(EPD_RST, 0);
     delay_ms(20);
     digitalWrite(EPD_RST, 1);
+    // The controller boots from its own flash and raises HRDY when it is done:
+    // 1.86 s after RST on this board (measured). Wait at least 200 ms in case
+    // HRDY reads high too early, then wait for HRDY (up to HRDY_TIMEOUT_US).
     delay_ms(200);
+    wait_ready();
 
     write_cmd(CMD_SYS_RUN);
     write_cmd(CMD_GET_DEV_INFO);
