@@ -87,7 +87,7 @@
 
   <rect class="box" x="596" y="334" width="150" height="100" rx="8"/>
   <text class="name" x="671" y="374">Spectrogram</text>
-  <text class="note" x="671" y="394">dB, peak, 128-frame ring</text>
+  <text class="note" x="671" y="394">dB levels, 128-frame ring</text>
 
   <rect class="box" x="422" y="334" width="150" height="100" rx="8"/>
   <text class="name" x="497" y="374">Drawing</text>

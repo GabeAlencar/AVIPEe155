@@ -20,9 +20,10 @@ on the UP5K's block RAM and DSP multipliers and sends the first 256 bins to an
 STM32L432KC microcontroller over SPI. The MCU receives every frame in the
 background with DMA and an interrupt on chip select, turns each frame into
 loudness in dB, and draws a spectrogram that sweeps across the screen every
-10 s, with the loudest frequency printed above it. The e-paper uses an IT8951
-controller that the MCU drives over a second SPI port with DMA, redrawing only
-a narrow strip at the scan line every 0.2 s so the slow display can keep up.
+10 s: time runs left to right, frequency bottom to top, and louder sounds are
+darker. The e-paper uses an IT8951 controller that the MCU drives over a second
+SPI port with DMA, redrawing only a narrow strip at the scan line every 0.2 s
+so the slow display can keep up, and clearing the whole screen once per sweep.
 
 The spectrum covers 0 to 7.8 kHz with 30.6 Hz bins. In a hardware test of the
 FFT on recorded microphone audio, the FPGA's output matched a bit-exact software
@@ -65,7 +66,8 @@ a tone sweep, and the spectrogram drawing it.
    frame number, and the real and imaginary parts of bins 0 to 255.
 5. **MCU to display (SPI).** The MCU converts each frame to dB, stores it, and
    every 0.2 s redraws the newest strip of the spectrogram on the e-paper with
-   a fast partial update.
+   a fast partial update. At the end of each 10 s sweep it redraws the whole
+   screen to clear the ghosting the fast updates leave behind.
 
 ## Site Contents
 
@@ -80,4 +82,7 @@ a tone sweep, and the spectrogram drawing it.
 | [Project History](proposal.qmd) | The original proposal and the midpoint checkoff |
 
 All source code is in the [AVIPEe155 GitHub
-repository](https://github.com/GabeAlencar/AVIPEe155).
+repository](https://github.com/GabeAlencar/AVIPEe155). Its
+[README](https://github.com/GabeAlencar/AVIPEe155#readme) describes the
+project and where to find things, and the
+[Source Code](documentation.qmd#source-code) section lists each folder.

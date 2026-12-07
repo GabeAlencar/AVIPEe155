@@ -222,8 +222,18 @@ bins as they come out during `READ`, so the next frame can start right away.
 
 :::
 
-::: {.callout-note collapse="true" title="fft.sv"}
+::: {.callout-note collapse="true" title="fft.sv, parity_steer.sv, fft_agu.sv, fft_butterfly.sv, memory.sv, math.sv"}
 ```{.systemverilog filename="fpga/src/fft.sv" include="../fpga/src/fft.sv"}
+```
+```{.systemverilog filename="fpga/src/parity_steer.sv" include="../fpga/src/parity_steer.sv"}
+```
+```{.systemverilog filename="fpga/src/fft_agu.sv" include="../fpga/src/fft_agu.sv"}
+```
+```{.systemverilog filename="fpga/src/fft_butterfly.sv" include="../fpga/src/fft_butterfly.sv"}
+```
+```{.systemverilog filename="fpga/src/memory.sv" include="../fpga/src/memory.sv"}
+```
+```{.systemverilog filename="fpga/src/math.sv" include="../fpga/src/math.sv"}
 ```
 :::
 
@@ -302,17 +312,18 @@ one idle `clk` before the next starts, about 2.8 ms for the whole frame.
 The clock comes from the internal HSOSC, so it has no pin. The full wiring is
 on the [Hardware and BOM](documentation.qmd#schematics) page.
 
-::: {.callout-warning title="TODO (Gabe/Katie): final pins and FFT source on this page"}
-The SPI pins above (P21, P10, P25) are from the `.pdc` on `mcu-display`
-(commit `9ffcfa0`). The `.pdc` on `fpga-simplified-final` still has the older
-P46, P45 and P3, so make sure the merged `.pdc` uses the SW7 pins. Also, the
-`fft.sv` shown above is this branch's copy. After `fpga-simplified-final` is
-merged, re-render so it shows the final `fft.sv`, and add `parity_steer.sv` to
-the code listing under `fft`.
+::: {.callout-warning title="TODO (Gabe/Katie): pin file on main"}
+The SPI pins above (P21, P10, P25, through SW7) are the ones used on the
+board. The `.pdc` on `fpga-simplified-final` does not have them yet, so when
+that branch is merged into `main`, make sure the merged
+`fpga/Radiant/AVIPEe155/AVIPEe155.pdc` uses P21, P10 and P25 and that its
+comment says to turn on only those three SW7 switches.
 :::
 
 ## Resources and Timing
 
 The design uses 1,204 of the 5,280 LUTs (23%), 12 of the 30 block RAMs, and 4
 of the 8 DSP blocks, which do the FFT's complex multiply. It meets timing at
-12 MHz, and the slowest path, inside the FFT, has 1.05 ns of slack.
+12 MHz, and the slowest path, inside the FFT, has 1.05 ns of slack. These
+numbers are from the build before `parity_steer` was split out of `fft`
+(see the TODO on the [Results](results.qmd#fpga-resources) page).

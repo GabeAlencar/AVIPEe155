@@ -18,8 +18,8 @@ The firmware has two jobs that run at the same time:
   by SPI3 and DMA, and an interrupt on the FPGA's chip select hands each
   finished frame to the spectrogram code.
 - **Draw.** The main loop redraws the newest strip of the spectrogram every
-  0.2 s, with the IT8951's fast A2 waveform, and updates the peak frequency in
-  the title once a second.
+  0.2 s with the IT8951's fast A2 waveform, and redraws the whole screen with
+  the slower GC16 waveform at the end of each 10 s sweep.
 
 The code is in [`mcu/src`](https://github.com/GabeAlencar/AVIPEe155/tree/mcu-display/mcu/src)
 and the build notes are in the [MCU
@@ -30,14 +30,15 @@ README](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/README.md)
 | File | What it does |
 |---|---|
 | [`config.h`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/config.h) | Pins, display settings, image size, sample rate, and which screen to show |
-| [`main.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/main.c) | Boot, display init, and the spectrogram loop |
+| [`main.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/main.c) | Boot, display init, the spectrogram loop, and the reset when the display stops answering |
 | [`fpga_link.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/fpga_link.c) | SPI3 slave receive with DMA2, aligned to the FPGA's chip select, plus the EXTI interrupt for background receive |
 | [`spectrogram.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/spectrogram.c) | Stores each frame as 256 loudness levels in a ring, plans each strip, and draws it with dithering |
-| [`spectrum.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/spectrum.c) | dB magnitude and peak of one frame, with an optional Hamming window |
-| [`plot.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/plot.c) | Axes, labels, title and peak readout, the line-plot screen, and the bring-up test screen, drawn one band of rows at a time |
+| [`spectrum.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/spectrum.c) | dB magnitude and peak of one frame for the line-plot screen, with an optional Hamming window |
+| [`plot.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/plot.c) | The spectrogram's title, axes and labels, the line-plot screen, and the bring-up test screen, drawn one band of rows at a time |
 | [`it8951.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/it8951.c) | IT8951 driver over SPI1 with DMA1 |
 | [`timing.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/timing.c) | TIM2 as a free-running 1 MHz counter for `micros()` and delays |
 | [`font5x7.h`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/font5x7.h) | Bitmap font for the labels |
+| [`../lib/`](https://github.com/GabeAlencar/AVIPEe155/tree/mcu-display/mcu/lib) | E155 lab libraries (GPIO, RCC, FLASH), with the changes listed under [Changes to the Lab Libraries](#changes-to-the-lab-libraries) |
 
 : MCU source files
 
@@ -53,18 +54,19 @@ flowchart TD
     C --> D{"0.2 s tick:<br/>new frames?"}
     D -- no --> D
     D -- yes --> E["Plan and draw the strip<br/>with A2, 16 rows at a time,<br/>DMA to the IT8951"]
-    E --> F["Once a second, redraw<br/>the peak readout too"]
-    F --> G{"End of the<br/>10 s sweep?"}
+    E --> G{"End of the<br/>10 s sweep?"}
     G -- no --> D
     G -- yes --> H["GC16 full redraw,<br/>start the next sweep"]
     H --> D
+    E -. display timed out .-> X["NVIC_SystemReset:<br/>boot again"]
+    H -. display timed out .-> X
 ```
 
 The cs_b interrupt, every 20 ms:
 
 ```{mermaid}
 flowchart LR
-    R1{"DMA done and<br/>word 0 = A55A?"} -- yes --> R2["spectrogram_push:<br/>dB of 256 bins,<br/>track the peak"]
+    R1{"DMA done and<br/>word 0 = A55A?"} -- yes --> R2["spectrogram_push:<br/>dB level of<br/>each of 256 bins"]
     R1 -- no --> R3["Count a<br/>bad frame"]
     R2 --> R4["Reset SPI3,<br/>re-arm DMA<br/>for 514 words"]
     R3 --> R4
@@ -76,18 +78,31 @@ counter, and the main loop reads columns up to that counter, so the two never
 block each other. The ring holds 128 frames (about 2.5 s), which covers the
 full-screen redraw at the end of each sweep.
 
+### Reset Safety Net
+
+Every wait on the IT8951 (for `HRDY`, for a DMA transfer, or for a display
+update to finish) gives up after 3 s. After the first timeout the rest of that
+draw call skips its waits, so a stuck controller fails the call in about 3 s
+instead of 3 s per transaction. When a draw call fails, `main.c` prints why on
+the debug terminal and calls `NVIC_SystemReset()`. The MCU then boots as if the
+reset button were pressed: it pulses the IT8951's `RST`, initializes it again,
+redraws the spectrogram background, and starts a new sweep. Boot does the same
+if the controller does not answer at all. This was added after the display
+stopped at the end of a sweep during testing (see
+[Results](results.qmd#summary)).
+
 ## Peripherals
 
 | Peripheral | Use | Configuration |
 |---|---|---|
-| RCC, FLASH | System clock | 80 MHz system clock, with the flash wait states set first (`configureFlash`, `configureClock` from the E155 lab libraries) |
+| RCC, FLASH | System clock | 80 MHz system clock from the PLL (MSI 4 MHz, M = 1, N = 40, R = 2), with the flash wait states set first (`configureFlash`, `configureClock` from the E155 lab libraries) |
 | SPI3 | FFT frames from the FPGA | Slave, receive only, mode 0, MSB first, 16-bit words, software NSS. Reset and re-enabled between frames |
 | DMA2 channel 1 | SPI3 receive | Request 3 (SPI3_RX), peripheral to memory, 16-bit, 514 transfers per frame |
 | EXTI line 9 | End of frame | PA9 (`cs_b`) rising edge, NVIC priority 2 |
 | SPI1 | IT8951 display | Master, mode 0, MSB first, 16-bit words, 80 MHz / 16 = 5 MHz |
 | DMA1 channel 3 | SPI1 transmit | Request 1 (SPI1_TX), memory to peripheral, 16-bit, one band of rows per transfer |
 | TIM2 | Timing | Prescaler for a 1 MHz count, free running, read by `micros()` |
-| GPIO | Display control | PA8 chip select, PB1 reset (outputs), PB0 `HRDY` (input). PB4 driven low |
+| GPIO | Display control | PA8 chip select, PB1 reset (outputs), PB0 `HRDY` (input with pull-down, so an unplugged HAT reads as not ready). PB4 driven low |
 
 : MCU peripherals
 
@@ -143,14 +158,17 @@ order from the guide, and VCOM is left as the controller reports it unless
 
 [`spectrogram.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/spectrogram.c)
 draws time from left to right across a 10 s sweep, frequency from 0 Hz at the
-bottom to 7.8 kHz at the top, and loudness as black ink.
+bottom to 7.8 kHz (half the sample rate) at the top, and loudness as black ink.
 
 - **Per frame (in the interrupt).** For each of the 256 bins it computes
   10·log10(re² + im²) relative to a full-scale sine, maps −67 dB to −24.5 dB
   onto levels 0 to 255, and stores the levels in the next slot of the
-  128-frame ring. It also keeps the loudest bin (above bin 0) since the last
-  peak readout.
-- **Layout.** The plot is 1184 × 820 pixels. One sweep is 502 frames (10 s at
+  128-frame ring.
+- **Layout.** The screen is titled "AVIPE E155 SPECTROGRAM". The plot is
+  1216 × 824 pixels, as large as the panel allows with room for the labels.
+  The y axis has a tick and label every 1 kHz (0 to 7) and the title
+  "FREQUENCY (KHZ)" turned to read bottom to top, and the x axis is labeled
+  0 to 10 with the title "TIME (S)". One sweep is 502 frames (10 s at
   50.2 frames a second), so each frame is about 2.4 pixels wide, and each bin
   is about 3.2 rows tall. A dashed line marks every 1 kHz.
 - **Per strip (in the main loop).** Every 0.2 s the loop draws only the columns
@@ -161,9 +179,6 @@ bottom to 7.8 kHz at the top, and loudness as black ink.
 - **Shading.** The display has only black and white in A2, so each level is
   compared against a 4 × 4 ordered (Bayer) dither pattern, which turns louder
   bins into denser ink.
-- **Peak readout.** Once a second the title rows are redrawn with the loudest
-  frequency and its level. The title is a separate rectangle from the strip, so
-  the IT8951 refreshes both at the same time and the scan does not stall.
 - **End of sweep.** After the last column of a sweep the whole screen is
   redrawn with GC16 to clear the ghosting that A2 leaves, and the next sweep
   starts at 0 s with the frames that arrive after the clear.
@@ -177,7 +192,7 @@ capture if a clean image is wanted alongside the photo.
 
 ### Other Screens
 
-Setting `SPECTROGRAM` to 0 in `config.h` shows the newest frame as a line plot
+The spectrogram is the default screen. Setting `SPECTROGRAM` to 0 in `config.h` shows the newest frame as a line plot
 of |X[k]| in dB against frequency, the same plot as the PC tool
 `fpga/model/fft_live.py`. The plot code runs on a PC too
 (`mcu/test/render_host.c`), which is how the image below was made from frame 131
@@ -185,7 +200,7 @@ of a live capture. `TEST_SCREEN_ONLY` draws a test pattern used to check the
 bit and byte order during bring-up, and `SHOW_IMAGE` shows a picture converted
 with `mcu/test/make_image.py`.
 
-![The line-plot screen (`SPECTROGRAM 0`), drawn by `plot.c` and `spectrum.c` on a PC from a real capture. In this quiet frame the loudest bin is 122 Hz at −47.1 dB.](images/mcu/plot_preview.png){width=80% fig-alt="A black and white plot titled PEAK 122 HZ, with -47.1 DB and FRAME 131 at the top right. The y axis is dB from -100 to 0 and the x axis is frequency from 0 to 7.8 kHz with a dotted grid. The curve peaks near 122 Hz at about -47 dB, marked by a dashed line, and the rest of the spectrum sits between about -60 and -90 dB."}
+![The line-plot screen (`SPECTROGRAM 0`), drawn by `plot.c` and `spectrum.c` on a PC from a real capture. This screen also prints the loudest frequency, its level, and the frame number in the title. In this quiet frame the loudest bin is 122 Hz at −47.1 dB.](images/mcu/plot_preview.png){width=80% fig-alt="A black and white plot titled PEAK 122 HZ, with -47.1 DB and FRAME 131 at the top right. The y axis is dB from -100 to 0 and the x axis is frequency from 0 to 7.8 kHz with a dotted grid. The curve peaks near 122 Hz at about -47 dB, marked by a dashed line, and the rest of the spectrum sits between about -60 and -90 dB."}
 
 ## Pin Assignments
 
@@ -210,11 +225,21 @@ off, since SW7 would otherwise tie other FPGA pins to the display's SPI pins.
 Adapter pin J3-9 (PB7) is left unconnected because the Nucleo board ties it to
 PA5.
 
-::: {.callout-warning title="TODO (Gabe/Katie): confirm the FPGA link pins"}
-The pins above follow commit `9ffcfa0` on `mcu-display` and the `.pdc` on that
-branch. The comments next to `FPGA_SCK`, `FPGA_MOSI` and `FPGA_CS` in
-`config.h` still name the old FPGA pins (P46, P45, P3 on J3), and the
-`fpga-simplified-final` branch's `.pdc` also still uses P46, P45 and P3. Make
-sure the final merged `.pdc` uses P21, P10 and P25, update the `config.h`
-comments, and confirm this table matches the board.
+## Changes to the Lab Libraries
+
+The E155 lab libraries in `mcu/lib` needed a few fixes for this project:
+
+- **PLL.** `configurePLL` used M = 2 and N = 80 on the 4 MHz MSI clock,
+  which puts the PLL's VCO input at 2 MHz, below the 4 to 16 MHz range in the
+  RM0394 reference manual. It now uses M = 1 and N = 40, so the VCO input is
+  4 MHz and the VCO runs at 160 MHz, and R = 2 still gives an 80 MHz system
+  clock.
+- **GPIO.** `pinResistor` was declared in `STM32L432KC_GPIO.h` but never
+  defined, so it was added and is used for the pull-up on `cs_b` and the
+  pull-down on `HRDY`. `pinAltFunction` (select an alternate function for the
+  SPI pins) and `pinSpeedHigh` (fast output edges for the 5 MHz display clock)
+  were also added.
+
+::: {.callout-warning title="TODO (Gabe/Katie): confirm the pin table"}
+Confirm this table matches the board before submitting.
 :::

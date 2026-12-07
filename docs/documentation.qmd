@@ -95,12 +95,9 @@ the unused PB4 low so it acts as a ground between `sck` and `mosi` in the
 ribbon cable, fixed it.
 
 ::: {.callout-warning title="TODO (Gabe/Katie): check the schematic against the build"}
-This schematic was drawn from `AVIPEe155.pdc` and `mcu/src/config.h` on the
-`mcu-display` branch (commit `9ffcfa0` moved the FPGA link to P21, P10 and P25
-through SW7). Some older comments in `config.h` still list the earlier pins
-(P46, P45, P3). Check every wire on the real board, confirm that only the
-PB3-P21, PB5-P10 and PA9-P25 positions of SW7 are on, and fix the figure if
-anything differs.
+This schematic was drawn from the pin constraints and `mcu/src/config.h`.
+Check every wire on the real board, confirm that only the PB3-P21, PB5-P10 and
+PA9-P25 positions of SW7 are on, and fix the figure if anything differs.
 :::
 
 ### Breadboard
@@ -152,12 +149,15 @@ things.
 : Repository layout
 
 ::: {.callout-warning title="TODO (Gabe/Katie): merge branches and update links"}
-The final code is on separate branches right now: the MCU firmware on
-`mcu-display` (the sweep-hang fix is in progress on `fix-sweep-hang`) and the
-latest FFT (`fft.sv` with `parity_steer.sv`) on `fpga-simplified-final`. Merge
-them into `main`, then check that every link on this site points at `main`
-(the MCU Design page links to the `mcu-display` branch for now), that the
-FPGA Design page shows the final `fft.sv` and adds `parity_steer.sv`, and that
-the root README's folder table matches the final layout (it still says
-`fpga/Lattice` and `mcu/Segger`).
+The final code is on separate branches right now: the latest MCU firmware
+(the safety-net reset, the 1216 × 824 spectrogram and the clock fix) is on
+`fix-sweep-hang`, which is not pushed yet and builds on `mcu-display`, and the
+final FFT (`fft.sv` with `parity_steer.sv`) is on `fpga-simplified-final`.
+Merge them into `main` (with the `.pdc` using P21, P10 and P25), then:
+
+- change every `mcu-display` link on the [MCU Design](mcu-design.qmd) page to
+  `main`,
+- check that the root README's folder table matches the final layout (it
+  still says `fpga/Lattice` and `mcu/Segger`) and that `fpga/README.md` and
+  `mcu/README.md` are current.
 :::

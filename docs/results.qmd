@@ -11,15 +11,25 @@ FFT was checked bit for bit against a software model on real microphone audio,
 and the SPI timing was checked on an oscilloscope. The main design change from
 the proposal is the screen: the display shows a spectrogram that scrolls
 across the panel instead of redrawing a bar graph, because an e-paper panel
-can update a narrow strip quickly but a full redraw takes about a second.
+can update a narrow strip quickly but a full redraw takes about a second. The
+display timing numbers below are still being measured.
 
-::: {.callout-warning title="TODO (Gabe/Katie): final reliability"}
-In testing, the display hung at the end of each 10 s sweep (when the whole
-screen is redrawn with GC16 before the next sweep). A fix is in progress on the
-`fix-sweep-hang` branch. Once it is tested, state here whether the display
-runs continuously, for how long it was run without a hang (for example "ran
-for 30 minutes, 180 sweeps, with no hang"), and what the cause and fix were.
-Do not claim it runs indefinitely unless that was tested.
+### Reliability
+
+During testing the display sometimes stopped at the end of a 10 s sweep, when
+the whole screen is redrawn with GC16 before the next sweep. The firmware now
+has a safety net (see [Reset Safety Net](mcu-design.qmd#reset-safety-net)):
+every wait on the display controller times out after 3 s, and a timeout resets
+the MCU, which boots, redraws the screen and starts a new sweep. This fix is
+still being tested on the hardware.
+
+::: {.callout-warning title="TODO (Gabe/Katie): final reliability result"}
+Once the safety-net firmware (`fix-sweep-hang`) has been tested on the board,
+replace the last sentence above with what was seen: how long it ran (for
+example "ran for 30 minutes, 180 sweeps"), how many times it reset itself
+(the RTT log prints "IT8951 timed out (...), restarting" each time), and, if
+the root cause of the stall was found, what it was. Do not claim it runs
+indefinitely unless that was tested.
 :::
 
 ## Specifications
@@ -29,32 +39,32 @@ Do not claim it runs indefinitely unless that was tested.
 | The FPGA runs a 512-point FFT every 20 ms on continuous audio | A frame every 312 samples, 19.9 ms at the measured 15,670 Hz sample rate. The FFT runs for 468 µs of each hop (scope) | Met |
 | The FPGA receives audio from the microphone with an I2S receiver | 18-bit samples read at a 3 MHz bit clock; tones played into the mic show up at the right bin (below) | Met |
 | The FPGA sends FFT results to the MCU over SPI | 514-word frame, 2.86 ms with chip select low, 8,224 clocks per frame (scope). The FPGA is the master at 3 MHz with no READY line, a change from the proposal | Met (design changed) |
-| The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | Replaced by a 10 s sweeping spectrogram of 0 to 7.8 kHz with a labeled frequency axis and 1 kHz grid lines. A line plot of the newest frame is still available as a build option | Changed |
-| The display shows the peak frequency in Hz | The title shows the loudest frequency and its level, updated once a second | Met in firmware, see TODO |
-| The display refresh starts within 750 ms of the end of an audio frame | See TODO | Not yet measured |
-| A new spectrum is fully drawn within 2 s | Each 0.2 s strip finishes its A2 update in about 185 ms, so new audio appears on screen in well under 1 s (estimate from the step and strip times) | See TODO |
-| The MCU writes each image to the display over SPI with DMA in under 1 s | A full 1440 × 1072 1-bit image is 1,543,680 bits, 309 ms at 5 MHz (calculated). Strips are much smaller | See TODO |
+| The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | Replaced by a 10 s sweeping spectrogram of 0 to 7.8 kHz with a labeled frequency axis (ticks every 1 kHz), a labeled time axis, and dashed 1 kHz grid lines. A line plot of the newest frame is still available as a build option (`SPECTROGRAM 0`) | Changed |
+| The display shows the peak frequency in Hz | Removed from the spectrogram screen, where the whole spectrum over time is shown instead. The line-plot option still prints the loudest frequency in its title | Changed |
+| The display refresh starts within 750 ms of the end of an audio frame | Strips start every 0.2 s, so a frame waits at most about 0.2 s for the next strip to start (from the firmware's step time, not measured) | Not yet measured |
+| A new spectrum is fully drawn within 2 s | Each 0.2 s strip finishes its A2 update in about 185 ms (bring-up note), so new audio should be on screen within about 0.4 s (estimate). The full-screen GC16 redraw at the end of each sweep has not been timed | Not yet measured |
+| The MCU writes each image to the display over SPI with DMA in under 1 s | Every image is sent with SPI1 and DMA1. A full 1440 × 1072 1-bit image is 1,543,680 bits, 309 ms at 5 MHz (calculated, not counting the IT8951 handshakes). Strips are much smaller | Met in design, time not yet measured |
 
 : Results against the proposal's specifications
 
-::: {.callout-warning title="TODO (Gabe/Katie): display timing and peak readout measurements"}
-Fill in measured numbers for the last four rows of the table:
+::: {.callout-warning title="TODO (Gabe/Katie): display timing measurements"}
+Measure and fill in the last three rows of the table and the display rows of
+[Timing Measurements](#timing-measurements), then update the Status column:
 
-- **Refresh latency and drawing time.** The firmware prints
+- **Strip update time.** The firmware prints
   `"... frames ok, ... bad, ... strips, ... ms per strip"` to the SEGGER RTT
   terminal every 5 s. Record a few of those lines while audio plays and give
-  the ms per strip. For the time from a sound to ink on the panel, a scope on
-  the FPGA's `cs_b` and the HAT's `HRDY` (or a phone video at 240 fps of a
-  clap) would work.
-- **Full-screen update.** Time the GC16 redraw at the end of a sweep (log it
-  with `micros()` like the strips).
-- **Frames received.** From the same log line, how many frames were good and
+  the ms per strip.
+- **Full-screen GC16 refresh time** at the end of a sweep (time the
+  `it8951_draw(..., EPD_MODE_GC16)` call with `micros()`, like the strips).
+- **DMA transfer time** for one full image and for one strip (time from the
+  first `dma_start` to the last `dma_wait` in `it8951_draw_area_flags`, or a
+  scope on the HAT's SCLK and CS).
+- **Sound-to-screen latency** (refresh start after the end of an audio frame):
+  a scope on the FPGA's `cs_b` and the HAT's `HRDY`, or a 240 fps phone video
+  of a clap.
+- **Frames received.** From the same RTT line, how many frames were good and
   how many bad over a long run.
-- **Peak readout accuracy.** Play a few known tones (for example 500 Hz,
-  1234 Hz, 3 kHz) and record what the title shows. Each FFT bin is 30.6 Hz
-  wide, so the readout should be within about 15 Hz.
-
-Then update the Status column.
 :::
 
 ## FPGA FFT on Hardware
@@ -142,6 +152,8 @@ louder, so only it can be the loudest bin.
 | SPI frame (`cs_b` low) | 2.858 ms | 2.8 ms | Scope |
 | SCLK pulses per frame | 8,224 | 514 × 16 = 8,224 | Scope |
 | A2 strip update on the panel | about 185 ms | under the 0.2 s step | Bring-up note in `mcu/src/spectrogram.h` |
+| GC16 full-screen redraw | TODO | under 1 s (Waveshare) | RTT log |
+| DMA transfer of one full image | TODO | 309 ms (calculated) | Timer or scope |
 
 : Timing measurements
 
