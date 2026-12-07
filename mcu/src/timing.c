@@ -17,7 +17,10 @@ uint32_t micros(void) {
     return TIM2->CNT;
 }
 
+// one millisecond at a time, so ms * 1000 cannot overflow
 void delay_ms(uint32_t ms) {
-    uint32_t start = micros();
-    while (micros() - start < ms * 1000u);
+    while (ms--) {
+        uint32_t start = micros();
+        while (micros() - start < 1000u);
+    }
 }
