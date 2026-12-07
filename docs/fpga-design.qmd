@@ -14,8 +14,14 @@ first 256 bins to the MCU over SPI. Every block runs on one 12 MHz clock from
 the iCE40's internal oscillator and each block hands the
 next one a value with a one-clock valid strobe.
 
-The animation below follows one sample through the chain, from the bits the
-microphone sends to the frame that goes to the MCU.
+The animation below follows the data through the chain. The top row is one
+sample: three 18-bit I2S words add into a 20-bit sum, the running average is
+subtracted, and the clamped 16-bit result goes into the ring buffer. The bottom
+row is one frame: every 312 samples the 512 samples are copied into the two FFT
+RAM banks at bit-reversed addresses, 9 stages of butterflies run on one operand
+from each bank, and the 256 bins go out as a 514-word SPI frame. The counts are
+drawn smaller than the hardware (60 columns for 512 samples, 32 cells for 512
+addresses, 32 bars for 256 bins).
 
 ::: {.column-page}
 {{< include _datapath_viz.qmd >}}

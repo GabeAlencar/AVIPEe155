@@ -3,106 +3,270 @@
 <style>
 .avz { border: 1px solid #dee2e6; border-radius: 10px; padding: 8px 10px 4px; margin: .5rem 0 1.5rem; background: #fff; }
 .avz svg { width: 100%; height: auto; display: block; font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
-.avz .mv { transition: transform .7s cubic-bezier(.4,0,.2,1), opacity .5s ease; }
+.avz .mv { transition: transform .7s cubic-bezier(.4,0,.2,1), opacity .5s ease; transform-box: view-box; transform-origin: 0 0; }
+.avz .fast { transition: transform .45s cubic-bezier(.4,0,.2,1), opacity .3s ease; }
 .avz .snap, .avz .snap * { transition: none !important; }
-.avz .avz-bit { transition: fill .25s; }
-.avz .avz-bit.hot { fill: #2f6fdb; }
-.avz .avz-top, .avz .avz-low { transition: fill .5s, opacity .5s; }
-.avz .pcm .avz-top { opacity: .12; }
-.avz .pcm .avz-low { fill: #2a9d5c; }
-.avz .col { transition: opacity .4s; }
-.avz .strip { transition: stroke .3s, stroke-width .3s; }
+.avz .fade { transition: opacity .4s, fill .3s; }
+.avz .bit.hot { fill: #2f6fdb; }
+.avz .pcm .top { opacity: .12; }
+.avz .pcm .low { fill: #2a9d5c; }
+.avz .dc .low, .avz .dc .top { fill: #c0662b; }
 .avz .strip.full { stroke: #2f6fdb; stroke-width: 3; }
-.avz .fft { transition: opacity .3s; opacity: 0; }
-.avz .fft.on { opacity: 1; }
-.avz .lbl { font-size: 15px; fill: #46535f; text-anchor: middle; }
+.avz .on { opacity: 1 !important; }
+.avz .lbl { font-size: 14px; fill: #46535f; text-anchor: middle; }
+.avz .ttl { font-size: 13px; fill: #6b7783; font-weight: 600; text-anchor: start; }
+.avz .note { font-size: 12px; fill: #46535f; }
+.avz .cell { transition: fill .25s; }
+.avz .stage { transition: fill .2s; }
+.avz .stage.done { fill: #2f6fdb; }
+.avz .wd { transition: fill .15s; }
+.avz .wd.sent { fill: #2a9d5c; }
 </style>
-<svg viewBox="0 30 960 190" role="img" aria-label="Animation: each I2S frame from the microphone gives 18 data bits; three 18-bit samples stack and add into one 20-bit sum, which shrinks to a 16-bit sample and drops into a 512-sample frame that goes to the FFT">
-<g><rect class="" x="20" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="avz-bit" x="25" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="30" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="35" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="40" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="45" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="50" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="55" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="60" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="65" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="70" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="75" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="80" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="85" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="90" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="95" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="100" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="105" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="avz-bit" x="110" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="115" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="120" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="125" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="130" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="135" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="140" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="145" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="150" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="155" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="160" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="165" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="170" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="175" y="70" width="4" height="18" rx="1" fill="#c3cad2"/><rect class="" x="180" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="185" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="190" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="195" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="200" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="205" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="210" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="215" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="220" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="225" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="230" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="235" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="240" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="245" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="250" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="255" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="260" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="265" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="270" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="275" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="280" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="285" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="290" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="295" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="300" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="305" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="310" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="315" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="320" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="325" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="330" y="70" width="4" height="18" rx="1" fill="#eef1f4"/><rect class="" x="335" y="70" width="4" height="18" rx="1" fill="#eef1f4"/></g>
-<text class="lbl" x="180" y="112">mic: one I2S frame, 64 bits</text>
-<text class="lbl" x="461" y="212">3 samples → 1 sum → 16 bits</text>
-<rect class="strip" x="636" y="58" width="308" height="124" rx="6" fill="#eef1f4" stroke="#c9d0d8" stroke-width="1.5"/>
-<line x1="636" y1="120" x2="944" y2="120" stroke="#d5dbe1"/>
-<g class="cols mv" style="transform-box: view-box; transform-origin: 0 0"></g>
-<text class="lbl" x="790" y="212">frame: 512 samples, every 20 ms</text>
-<text class="fft" x="790" y="48" font-size="16" font-weight="700" fill="#2f6fdb" text-anchor="middle">→ FFT</text>
-<g class="b0 mv" style="transform-box: view-box; transform-origin: 0 0; opacity: 0"><rect x="0" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="9" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="18" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="27" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="36" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="45" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="54" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="63" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="72" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="81" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="90" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="99" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="108" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="117" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="126" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="135" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="144" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="153" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/></g>
-<g class="b1 mv" style="transform-box: view-box; transform-origin: 0 0; opacity: 0"><rect x="0" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="9" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="18" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="27" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="36" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="45" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="54" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="63" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="72" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="81" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="90" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="99" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="108" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="117" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="126" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="135" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="144" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="153" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/></g>
-<g class="b2 mv" style="transform-box: view-box; transform-origin: 0 0; opacity: 0"><rect x="0" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="9" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="18" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="27" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="36" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="45" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="54" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="63" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="72" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="81" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="90" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="99" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="108" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="117" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="126" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="135" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="144" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/><rect x="153" y="0" width="8" height="16" rx="1.5" fill="#2f6fdb"/></g>
-<g class="sum mv" style="transform-box: view-box; transform-origin: 0 0; opacity: 0"><rect class="avz-top" x="0" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-top" x="9" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-top" x="18" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-top" x="27" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="36" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="45" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="54" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="63" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="72" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="81" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="90" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="99" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="108" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="117" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="126" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="135" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="144" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="153" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="162" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/><rect class="avz-low" x="171" y="0" width="8" height="16" rx="1.5" fill="#7b4fc9"/></g>
-<rect class="drop mv" x="0" y="0" width="1" height="1" fill="#2a9d5c" style="transform-box: view-box; transform-origin: 0 0; opacity: 0"/>
+<svg viewBox="0 0 960 470" role="img" aria-label="Animation of the FPGA signal chain. Each 64-bit I2S frame from the microphone carries one 18-bit sample. Three samples add into a 20-bit sum, the running average is subtracted and the result is clamped to a 16-bit PCM sample, which goes into a ring buffer of the newest 512 samples. Every 312 samples the 512 samples are copied into two RAM banks at bit-reversed addresses, the FFT runs 9 stages of 256 butterflies, halving each stage, and the first 256 bins X[0] to X[255] go out to the MCU as a 514-word SPI frame, with a copy on the UART.">
+  <g class="row1"></g>
+  <line x1="12" y1="232" x2="948" y2="232" stroke="#e3e7eb"/>
+  <g class="row2"></g>
 </svg>
 </div>
 <script>
 (function () {
   var root = document.getElementById('avz'), NS = 'http://www.w3.org/2000/svg';
-  var bits = root.querySelectorAll('.avz-bit');
-  var bars = [root.querySelector('.b0'), root.querySelector('.b1'), root.querySelector('.b2')];
-  var sum = root.querySelector('.sum'), drop = root.querySelector('.drop');
-  var cols = root.querySelector('.cols'), strip = root.querySelector('.strip'), fft = root.querySelector('.fft');
-  var NCOL = 60, KEEP = 23, PITCH = 5, X0 = 640, MID = 120;   // 60 columns stand for 512 samples; 23 = the 200-sample overlap
-  var amps = [], n = 0;
-  function amp(i) { return 46 * Math.sin(i * 0.42) * (0.55 + 0.45 * Math.sin(i * 0.06)); }
-  function T(el, x, y, sx, sy, op) {
-    el.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + sx + ',' + sy + ')';
-    if (op !== undefined) el.style.opacity = op;
+  var svg = root.querySelector('svg'), R1 = root.querySelector('.row1'), R2 = root.querySelector('.row2');
+  function el(parent, tag, attrs, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    parent.appendChild(e); return e;
   }
-  function snap(el, f) { el.classList.add('snap'); f(); void el.getBoundingClientRect(); el.classList.remove('snap'); }
+  function T(e, x, y, sx, sy, op) {
+    e.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + (sx === undefined ? 1 : sx) + ',' + (sy === undefined ? 1 : sy) + ')';
+    if (op !== undefined) e.style.opacity = op;
+  }
+  function snap(e, f) { e.classList.add('snap'); f(); void e.getBoundingClientRect(); e.classList.remove('snap'); }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-  function render() {
-    while (cols.firstChild) cols.removeChild(cols.firstChild);
-    amps.forEach(function (a, i) { addCol(i, a); });
+  function bar(parent, n, fill, cls) {     // n bits as a row of 8x16 cells
+    var g = el(parent, 'g', {class: 'mv'});
+    for (var i = 0; i < n; i++) el(g, 'rect', {x: i * 9, y: 0, width: 8, height: 16, rx: 1.5, fill: fill, class: 'fade ' + (cls ? cls(i) : '')});
+    g.style.opacity = 0; return g;
   }
+
+  // ================= row 1: microphone to frame =================
+  el(R1, 'text', {class: 'ttl', x: 20, y: 22}, 'i2s_receiver → sum_of_3 → dc_removal → ring_buffer');
+  // one I2S frame: 64 bclk. Left slot: 1 delay bit, 18 data bits, 13 zero bits. Right slot unused.
+  var bits = [];
+  for (var i = 0; i < 64; i++) {
+    var data = i >= 1 && i <= 18, left = i < 32;
+    var r = el(R1, 'rect', {x: 20 + i * 5, y: 70, width: 4, height: 18, rx: 1,
+      fill: data ? '#eef1f4' : (left ? '#c3cad2' : '#eef1f4'), class: data ? 'bit fade' : ''});
+    if (data) bits.push(r);
+  }
+  el(R1, 'text', {class: 'note', x: 20, y: 62}, 'sd: 18 data bits after a 1-bit delay');
+  el(R1, 'text', {class: 'lbl', x: 180, y: 112}, 'mic: one I2S frame = 64 bclk');
+  el(R1, 'text', {class: 'lbl', x: 180, y: 130}, '3 MHz bclk → 1 sample at 46.875 kHz');
+
+  var b = [0, 1, 2].map(function () { return bar(R1, 18, '#2f6fdb'); });
+  var sum = bar(R1, 20, '#7b4fc9', function (i) { return i < 4 ? 'top' : 'low'; });
+  var dcTag = el(R1, 'text', {class: 'note fade', x: 452, y: 72, 'text-anchor': 'middle', fill: '#c0662b', 'font-weight': 700, opacity: 0}, '− running average');
+  var clTag = el(R1, 'text', {class: 'note fade', x: 452, y: 72, 'text-anchor': 'middle', fill: '#2a9d5c', 'font-weight': 700, opacity: 0}, 'clamp to 16 bits');
+  el(R1, 'text', {class: 'lbl', x: 452, y: 176}, '3 × 18 bit → 20-bit sum (15.625 kHz)');
+  el(R1, 'text', {class: 'lbl', x: 452, y: 194}, '− DC average, clamp → 16-bit pcm');
+
+  var X0 = 640, MID = 120, PITCH = 5, NCOL = 60, KEEP = 23;   // 60 columns stand for 512 samples; 23 for the 200 kept
+  var strip = el(R1, 'rect', {class: 'strip', x: 636, y: 58, width: 308, height: 124, rx: 6, fill: '#eef1f4', stroke: '#c9d0d8', 'stroke-width': 1.5});
+  el(R1, 'line', {x1: 636, y1: MID, x2: 944, y2: MID, stroke: '#d5dbe1'});
+  var cols = el(R1, 'g', {class: 'mv'});
+  var drop = el(R1, 'rect', {class: 'mv', x: 0, y: 0, width: 1, height: 1, fill: '#2a9d5c'}); drop.style.opacity = 0;
+  var ready = el(R1, 'text', {class: 'fade', x: 790, y: 50, 'font-size': 14, 'font-weight': 700, fill: '#2f6fdb', 'text-anchor': 'middle', opacity: 0}, 'frame_ready → FFT');
+  el(R1, 'text', {class: 'lbl', x: 790, y: 200}, 'ring buffer: newest 512 samples');
+  el(R1, 'text', {class: 'lbl', x: 790, y: 218}, 'new frame every 312 (keeps 200) ≈ 20 ms');
+
+  // ================= row 2: FFT and output =================
+  el(R2, 'text', {class: 'ttl', x: 20, y: 254}, 'fft_controller → fft (parity_steer, fft_agu, fft_butterfly) → spi_frame_tx, uart_frame_tx');
+  // RAM: 32 cells stand for 512 addresses; an address lives in bank (^adr)
+  var NC = 32, cells = [];
+  function bitrev(v) { var r = 0; for (var k = 0; k < 5; k++) { r = (r << 1) | (v & 1); v >>= 1; } return r; }
+  function parity(v) { var p = 0; while (v) { p ^= v & 1; v >>= 1; } return p; }
+  el(R2, 'text', {class: 'note', x: 20, y: 286}, 'bank 0');
+  el(R2, 'text', {class: 'note', x: 20, y: 314}, 'bank 1');
+  for (var a = 0; a < NC; a++) {
+    var p = parity(a);
+    cells[a] = el(R2, 'rect', {class: 'cell', x: 66 + (a >> 1) * 15, y: 274 + p * 28, width: 13, height: 16, rx: 2, fill: '#eef1f4', stroke: '#d5dbe1'});
+  }
+  el(R2, 'text', {class: 'lbl', x: 186, y: 344}, 'load 512 samples as {pcm, 0},');
+  el(R2, 'text', {class: 'lbl', x: 186, y: 362}, 'bit-reversed address; bank = parity');
+  var flyers = [];
+  for (var f = 0; f < NC; f++) { var d = el(R2, 'rect', {class: 'mv fast', x: 0, y: 0, width: 4, height: 4, rx: 1, fill: '#2a9d5c'}); d.style.opacity = 0; flyers.push(d); }
+
+  // butterfly: a, b from the two banks, W from the twiddle ROM
+  var BX = 370, BY = 270;
+  el(R2, 'text', {class: 'note', x: BX - 8, y: BY + 4, 'text-anchor': 'end'}, 'a');
+  el(R2, 'text', {class: 'note', x: BX - 8, y: BY + 54, 'text-anchor': 'end'}, 'b');
+  el(R2, 'path', {d: 'M' + BX + ' ' + BY + ' L' + (BX + 110) + ' ' + BY + ' M' + BX + ' ' + (BY + 50) + ' L' + (BX + 110) + ' ' + (BY + 50) +
+    ' M' + (BX + 30) + ' ' + BY + ' L' + (BX + 80) + ' ' + (BY + 50) + ' M' + (BX + 30) + ' ' + (BY + 50) + ' L' + (BX + 80) + ' ' + BY,
+    stroke: '#9aa5b1', 'stroke-width': 1.5, fill: 'none'});
+  el(R2, 'circle', {cx: BX + 30, cy: BY + 50, r: 9, fill: '#fff', stroke: '#9aa5b1'});
+  el(R2, 'text', {class: 'note', x: BX + 30, y: BY + 54, 'text-anchor': 'middle'}, '×W');
+  el(R2, 'text', {class: 'note', x: BX + 118, y: BY + 4}, '(a + W·b) / 2');
+  el(R2, 'text', {class: 'note', x: BX + 118, y: BY + 54}, '(a − W·b) / 2');
+  el(R2, 'text', {class: 'note', x: BX + 30, y: BY + 80, 'text-anchor': 'middle'}, 'W: twiddle ROM');
+  var pulseA = el(R2, 'circle', {class: 'mv fast', cx: 0, cy: 0, r: 5, fill: '#2f6fdb'}); pulseA.style.opacity = 0;
+  var pulseB = el(R2, 'circle', {class: 'mv fast', cx: 0, cy: 0, r: 5, fill: '#2f6fdb'}); pulseB.style.opacity = 0;
+  var stages = [];
+  for (var s = 0; s < 9; s++) {
+    stages.push(el(R2, 'rect', {class: 'stage', x: BX - 10 + s * 24, y: 372, width: 20, height: 16, rx: 3, fill: '#eef1f4', stroke: '#c9d0d8'}));
+    el(R2, 'text', {class: 'note', x: BX + s * 24, y: 385, 'text-anchor': 'middle'}, String(s + 1));
+  }
+  el(R2, 'text', {class: 'lbl', x: BX + 96, y: 408}, '9 stages × 256 butterflies, 2 clk each');
+  el(R2, 'text', {class: 'lbl', x: BX + 96, y: 426}, '÷2 per stage → FFT / 512, ≈ 4.6k clk (0.4 ms)');
+
+  // spectrum X[0..255] (32 bars) and the SPI frame
+  var SX = 640, SB = 330, NB = 32, bars = [];
+  el(R2, 'line', {x1: SX - 4, y1: SB, x2: SX + NB * 9.5, y2: SB, stroke: '#c9d0d8'});
+  for (var k = 0; k < NB; k++) bars.push(el(R2, 'rect', {class: 'fade', x: SX + k * 9.5, y: SB, width: 7.5, height: 0, fill: '#2f6fdb', opacity: 0}));
+  el(R2, 'text', {class: 'note', x: SX, y: 270}, '|X[k]|, k = 0..255 (real input: the other half mirrors)');
+  var words = ['A55A', 'frm|sh', 're 0', 'im 0', 're 1', 'im 1', 're 2', 'im 2', '…', 're 255', 'im 255'], wd = [];
+  var wx = SX - 4;
+  words.forEach(function (w) {
+    var wdth = w === '…' ? 16 : 30;
+    wd.push(el(R2, 'rect', {class: 'wd', x: wx, y: 344, width: wdth - 2, height: 18, rx: 2, fill: w === '…' ? '#fff' : '#eef1f4', stroke: w === '…' ? 'none' : '#c9d0d8'}));
+    el(R2, 'text', {x: wx + (wdth - 2) / 2, y: 357, 'font-size': 9, 'text-anchor': 'middle', fill: '#46535f'}, w);
+    wx += wdth;
+  });
+  var pkt = el(R2, 'g', {class: 'mv'});
+  el(pkt, 'rect', {x: 0, y: 0, width: 30, height: 18, rx: 3, fill: '#2a9d5c'});
+  el(pkt, 'text', {x: 15, y: 13, 'font-size': 10, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 700}, 'SPI');
+  pkt.style.opacity = 0;
+  el(R2, 'text', {class: 'lbl', x: 790, y: 390}, 'SPI → MCU: 514 × 16-bit words, mode 0,');
+  el(R2, 'text', {class: 'lbl', x: 790, y: 408}, '3 MHz, cs_b low ≈ 2.7 ms');
+  el(R2, 'text', {class: 'lbl', x: 790, y: 432}, 'UART → PC: same words + checksum, 750 kbaud');
+
+  // ================= state =================
+  var amps = [], n = 0;
+  function amp(i) { return 46 * (0.6 * Math.sin(i * 0.42) + 0.4 * Math.sin(i * 1.3)) * (0.55 + 0.45 * Math.sin(i * 0.06)); }
   function addCol(i, a) {
-    var r = document.createElementNS(NS, 'rect');
-    r.setAttribute('class', 'col'); r.setAttribute('x', X0 + i * PITCH); r.setAttribute('width', PITCH - 1);
-    r.setAttribute('y', a >= 0 ? MID - a : MID); r.setAttribute('height', Math.max(Math.abs(a), 1));
-    r.setAttribute('fill', '#2a9d5c'); cols.appendChild(r); return r;
+    return el(cols, 'rect', {class: 'fade', x: X0 + i * PITCH, width: PITCH - 1, y: a >= 0 ? MID - a : MID, height: Math.max(Math.abs(a), 1), fill: '#2a9d5c'});
   }
+  function render() { while (cols.firstChild) cols.removeChild(cols.firstChild); amps.forEach(function (a, i) { addCol(i, a); }); }
   function push() { var a = amp(n++); amps.push(a); addCol(amps.length - 1, a); }
-  for (var i = 0; i < KEEP; i++) push();
-  async function cycle() {
+  for (var j = 0; j < KEEP; j++) push();
+
+  function spectrum() {      // magnitude of the DFT of the frame shown, first half
+    var m = [];
+    for (var k = 0; k < NB; k++) {
+      var re = 0, im = 0, kk = k * (NCOL / 2) / NB;
+      for (var t = 0; t < NCOL; t++) { var w = 2 * Math.PI * kk * t / NCOL; re += amps[t] * Math.cos(w); im -= amps[t] * Math.sin(w); }
+      m.push(Math.sqrt(re * re + im * im));
+    }
+    var mx = Math.max.apply(null, m) || 1;
+    return m.map(function (v) { return 52 * v / mx; });
+  }
+
+  async function sample() {
     // three I2S frames give three 18-bit samples that stack up
     for (var k = 0; k < 3; k++) {
-      bits.forEach(function (b) { b.classList.add('hot'); });
-      snap(bars[k], function () { T(bars[k], 25, 71, 5 / 9, 1, 1); });
-      await wait(350);
-      T(bars[k], 380, 58 + 26 * k, 1, 1);
-      await wait(250);
-      bits.forEach(function (b) { b.classList.remove('hot'); });
-      await wait(550);
+      bits.forEach(function (x) { x.classList.add('hot'); });
+      snap(b[k], function () { T(b[k], 25, 71, 5 / 9, 1, 1); });
+      await wait(300);
+      T(b[k], 371, 62 + 24 * k);
+      await wait(220);
+      bits.forEach(function (x) { x.classList.remove('hot'); });
+      await wait(420);
     }
     // they add into one 20-bit sum
-    snap(sum, function () { sum.classList.remove('pcm'); T(sum, 362, 84, 1, 1, 0); });
-    bars.forEach(function (b) { T(b, 380, 84, 1, 1, 0); });
-    T(sum, 362, 84, 1, 1, 1);
-    await wait(900);
-    // the top 4 bits go: 16-bit pcm
-    sum.classList.add('pcm');
+    snap(sum, function () { sum.classList.remove('pcm'); sum.classList.remove('dc'); T(sum, 362, 86, 1, 1, 0); });
+    b.forEach(function (x) { T(x, 371, 86, 1, 1, 0); });
+    T(sum, 362, 86, 1, 1, 1);
     await wait(800);
-    // it shrinks to one sample and drops into the frame
+    // the running average is subtracted
+    sum.classList.add('dc'); dcTag.classList.add('on');
+    await wait(800);
+    // and the difference is clamped to 16 bits
+    dcTag.classList.remove('on'); sum.classList.remove('dc'); sum.classList.add('pcm'); clTag.classList.add('on');
+    await wait(800);
+    clTag.classList.remove('on');
+    // it shrinks to one sample and drops into the ring buffer
     var a = amp(n), x = X0 + amps.length * PITCH;
-    snap(drop, function () { T(drop, 398, 84, 144, 16, 1); });
-    T(sum, 362, 84, 1, 1, 0);
+    snap(drop, function () { T(drop, 398, 86, 144, 16, 1); });
+    T(sum, 362, 86, 1, 1, 0);
     T(drop, x, a >= 0 ? MID - a : MID, PITCH - 1, Math.max(Math.abs(a), 1), 1);
-    await wait(750);
+    await wait(700);
     push(); drop.style.opacity = 0;
-    // more samples arrive the same way until the frame is full
-    while (amps.length < NCOL) { push(); await wait(55); }
-    strip.classList.add('full'); fft.classList.add('on');
-    await wait(1100);
-    strip.classList.remove('full'); fft.classList.remove('on');
+  }
+
+  async function fft() {
+    // copy the frame into the FFT RAM, oldest first, each to its bit-reversed address
+    for (var s = 0; s < NC; s++) {
+      var c = Math.round(s * (NCOL - 1) / (NC - 1)), adr = bitrev(s), cell = cells[adr];
+      var d = flyers[s], ca = amps[c];
+      snap(d, function () { T(d, X0 + c * PITCH, ca >= 0 ? MID - Math.min(ca, 4) : MID, 1, 1, 1); });
+      T(d, +cell.getAttribute('x') + 4.5, +cell.getAttribute('y') + 6);
+      (function (cell, d) { setTimeout(function () { cell.setAttribute('fill', '#a8d5bc'); d.style.opacity = 0; }, 450); })(cell, d);
+      await wait(45);
+    }
+    await wait(600);
+    // 9 stages; each runs 256 butterflies on one operand from each bank
+    for (var st = 0; st < 9; st++) {
+      var span = 1 << (st % 5);
+      for (var rep = 0; rep < 2; rep++) {
+        var i0 = (rep * 7 + st * 3) % NC, i1 = i0 ^ span;
+        if (parity(i0) === parity(i1)) i1 = i0 ^ 1;
+        var c0 = cells[i0], c1 = cells[i1];
+        c0.setAttribute('fill', '#2f6fdb'); c1.setAttribute('fill', '#2f6fdb');
+        snap(pulseA, function () { T(pulseA, BX, BY, 1, 1, 1); });
+        snap(pulseB, function () { T(pulseB, BX, BY + 50, 1, 1, 1); });
+        T(pulseA, BX + 110, BY + 50); T(pulseB, BX + 110, BY);
+        await wait(240);
+        c0.setAttribute('fill', '#9fbcef'); c1.setAttribute('fill', '#9fbcef');
+        pulseA.style.opacity = 0; pulseB.style.opacity = 0;
+      }
+      cells.forEach(function (cl) { cl.setAttribute('fill', st === 8 ? '#9fbcef' : '#c9daf6'); });
+      stages[st].classList.add('done');
+      await wait(110);
+    }
+    // read out X[0..255]
+    var m = spectrum();
+    bars.forEach(function (bb, k) {
+      bb.setAttribute('y', SB - Math.max(m[k], 1)); bb.setAttribute('height', Math.max(m[k], 1)); bb.style.opacity = 1;
+    });
+    await wait(900);
+    // pack and send the SPI frame
+    for (var w = 0; w < wd.length; w++) { if (words[w] !== '…') wd[w].classList.add('sent'); await wait(70); }
+    snap(pkt, function () { T(pkt, SX - 4, 366, 1, 1, 1); });
+    T(pkt, 912, 366, 1, 1, 0);
+    await wait(900);
+  }
+
+  function resetRow2() {
+    cells.forEach(function (c) { c.setAttribute('fill', '#eef1f4'); });
+    stages.forEach(function (s) { s.classList.remove('done'); });
+    bars.forEach(function (bb) { bb.style.opacity = 0; });
+    wd.forEach(function (w) { w.classList.remove('sent'); });
+  }
+
+  async function cycle() {
+    await sample();
+    // more samples arrive the same way until 312 new ones are in
+    while (amps.length < NCOL) { push(); await wait(45); }
+    strip.classList.add('full'); ready.classList.add('on');
+    await wait(700);
+    await fft();
+    strip.classList.remove('full'); ready.classList.remove('on');
     // keep the newest 200 samples for the next frame
     var gone = Array.prototype.slice.call(cols.children, 0, NCOL - KEEP);
     gone.forEach(function (c) { c.style.opacity = 0; });
-    T(cols, -(NCOL - KEEP) * PITCH, 0, 1, 1);
+    T(cols, -(NCOL - KEEP) * PITCH, 0);
     await wait(800);
     amps = amps.slice(NCOL - KEEP);
-    snap(cols, function () { T(cols, 0, 0, 1, 1); render(); });
+    snap(cols, function () { T(cols, 0, 0); render(); });
+    resetRow2();
     await wait(400);
   }
+
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     while (amps.length < NCOL) push();
+    var m0 = spectrum();
+    bars.forEach(function (bb, k) { bb.setAttribute('y', SB - Math.max(m0[k], 1)); bb.setAttribute('height', Math.max(m0[k], 1)); bb.style.opacity = 1; });
+    stages.forEach(function (s) { s.classList.add('done'); });
     return;
   }
   (async function () { while (true) await cycle(); })();
