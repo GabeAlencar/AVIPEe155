@@ -22,6 +22,3 @@ ldc_set_location -site {45} [get_ports spi_mosi]  ;# P45, J3-13
 ldc_set_location -site {3}  [get_ports spi_cs_b]  ;# P3,  J3-14
 ldc_set_location -site {44} [get_ports fft_busy]  ;# P44, J3-15
 
-# FFT output to the PC: pin 14 drives the UPduino FT232H RXD (ADBUS1,
-# through R12). Shows up as the UPduino's USB serial port.
-ldc_set_location -site {14} [get_ports uart_tx]   ;# P14 (not on a header)

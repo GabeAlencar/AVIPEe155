@@ -6,13 +6,11 @@
  *   STAGE_SHIFT  - fft scaling, see fft_butterfly. 1 for 16-bit pcm
  *                  (output = FFT / 512).
  *   SCK_HALF     - clk cycles per half sck period. 2 gives a 3 MHz sck.
- *   CLKS_PER_BIT - clk cycles per UART bit. 16 gives 750 kbaud.
  */
 
 module fpga_top #(
     parameter int STAGE_SHIFT  = 1,
-    parameter int SCK_HALF     = 2,
-    parameter int CLKS_PER_BIT = 16
+    parameter int SCK_HALF     = 2
 ) (
     input  logic       reset_b,
     // SPH0645 mic
@@ -23,9 +21,7 @@ module fpga_top #(
     output logic       spi_sck,
     output logic       spi_mosi,
     output logic       spi_cs_b,
-    output logic       fft_busy,
-    // fft output to the PC
-    output logic       uart_tx
+    output logic       fft_busy
 );
 
     logic        clk;
@@ -60,8 +56,6 @@ module fpga_top #(
     // ---- fft ----
     fft_controller #(.STAGE_SHIFT(STAGE_SHIFT)) u_fft_controller (.clk(clk), .reset_b(reset_b), .frame_ready(frame_ready), .read_index(read_index), .read_data(read_data), .bin_we(bin_we), .bin_addr(bin_addr), .bin_data(bin_data), .bins_done(bins_done), .frame_num(frame_num), .fft_busy(fft_busy));
 
-    // ---- output drivers ----
+    // ---- output to the MCU ----
     spi_frame_tx #(.STAGE_SHIFT(STAGE_SHIFT), .HALF_PERIOD(SCK_HALF)) u_spi_frame_tx (.clk(clk), .reset_b(reset_b), .we(bin_we), .waddr(bin_addr), .wdata(bin_data), .send(bins_done), .frame_num(frame_num), .sck(spi_sck), .mosi(spi_mosi), .cs_b(spi_cs_b));
-
-    uart_frame_tx #(.STAGE_SHIFT(STAGE_SHIFT), .CLKS_PER_BIT(CLKS_PER_BIT)) u_uart_frame_tx (.clk(clk), .reset_b(reset_b), .we(bin_we), .waddr(bin_addr), .wdata(bin_data), .send(bins_done), .frame_num(frame_num), .tx(uart_tx));
 endmodule
