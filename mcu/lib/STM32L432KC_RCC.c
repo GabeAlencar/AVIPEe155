@@ -1,19 +1,19 @@
-// STM32F401RE_RCC.c
+// STM32L432KC_RCC.c
 // Source code for RCC functions
 
 #include "STM32L432KC_RCC.h"
 
-void configurePLL() {
-   // Set clock to 80 MHz
-   // Output freq = (src_clk) * (N/M) / P
-   // (4 MHz) * (80/2) * 2  = 80 MHz
-   // M:, N:, P:
-   // Use HSI as PLLSRC
+void configurePLL(void) {
+   // Set clock to 80 MHz from MSI (4 MHz after reset)
+   // Output freq = (src_clk) * N / M / R
+   // (4 MHz) * 80 / 2 / 2 = 80 MHz
+   // M: 2, N: 80, R: 2
 
-   RCC->CR &= ~_FLD2VAL(RCC_CR_PLLON, RCC->CR); // Turn off PLL
-   while (_FLD2VAL(RCC_CR_PLLRDY, 1) != 0); // Wait till PLL is unlocked (e.g., off)
+   RCC->CR &= ~RCC_CR_PLLON;              // Turn off PLL
+   while (RCC->CR & RCC_CR_PLLRDY);       // Wait till PLL is unlocked (e.g., off)
 
-   // Load configuration
+   // Load configuration: clear each field, then set it
+   RCC->PLLCFGR &= ~(RCC_PLLCFGR_PLLSRC | RCC_PLLCFGR_PLLM | RCC_PLLCFGR_PLLN | RCC_PLLCFGR_PLLR);
    RCC->PLLCFGR |= _VAL2FLD(RCC_PLLCFGR_PLLSRC, RCC_PLLCFGR_PLLSRC_MSI);
    RCC->PLLCFGR |= _VAL2FLD(RCC_PLLCFGR_PLLM, 0b001); // M = 2
    RCC->PLLCFGR |= _VAL2FLD(RCC_PLLCFGR_PLLN, 80);    // N = 80
@@ -25,7 +25,7 @@ void configurePLL() {
    while(_FLD2VAL(RCC_CR_PLLRDY, RCC->CR) == 0);
 }
 
-void configureClock(){
+void configureClock(void){
   // Configure and turn on PLL
   configurePLL();
 
