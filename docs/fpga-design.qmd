@@ -4,31 +4,33 @@ filters:
   - include-code.lua
 ---
 
-## Overview
+## Introduction
 
-The FPGA does the audio work that has to keep up with the microphone in real
-time. It reads 18-bit samples from the SPH0645 microphone over I2S, adds each
-group of 3 samples, removes the DC offset, and keeps the last 512 samples in a
-ring buffer. Every 20 ms it runs a 512-point FFT on those samples and sends the
+The FPGA does the audio work that has to keep up with the microphone. It reads
+18-bit samples from the SPH0645 microphone over I2S, adds each group of 3
+samples, removes the DC offset, and keeps the last 512 samples in a ring
+buffer. Every 20 ms it runs a 512-point FFT on those samples and sends the
 first 256 bins to the MCU over SPI. Every block runs on one 12 MHz clock from
-the iCE40's internal oscillator and each block hands the
-next one a value with a one-clock valid strobe.
+the iCE40's internal oscillator, and each block hands the next one a value with
+a one-clock valid strobe.
 
-The animation below steps through the chain once, one stage at a time.
+The animation below steps through the chain one stage at a time, and Figure 1
+shows the top-level module.
 
 ::: {.column-page}
 {{< include _datapath_viz.qmd >}}
 :::
 
 ::: {.column-page}
-![Top level, fpga_top. Data flows left to right from the microphone through the FFT to the SPI driver.](images/fpga/bd_fpga_top.svg){#fig-fpga-top fig-alt="Block diagram of fpga_top. The SPH0645 microphone sits outside the FPGA on the left: the FPGA sends it bclk and ws, and it sends back sd. Inside fpga_top the blocks run left to right: u_i2s_receiver, u_sum_of_3, u_dc_removal, u_ring_buffer, u_fft_controller with the 512-point fft, and u_spi_frame_tx. The ring buffer sends read_data and frame_ready to the FFT controller, which returns read_index. The FFT controller sends the bins to the SPI driver, which drives spi_sck, spi_mosi and spi_cs_b. u_hsosc makes the 12 MHz clk."}
+![Figure 1: Top level, fpga_top. Data flows left to right from the microphone through the FFT to the SPI driver.](images/fpga/bd_fpga_top.svg){fig-alt="Block diagram of fpga_top. The SPH0645 microphone sits outside the FPGA on the left: the FPGA sends it bclk and ws, and it sends back sd. Inside fpga_top the blocks run left to right: u_i2s_receiver, u_sum_of_3, u_dc_removal, u_ring_buffer, u_fft_controller with the 512-point fft, and u_spi_frame_tx. The ring buffer sends read_data and frame_ready to the FFT controller, which returns read_index. The FFT controller sends the bins to the SPI driver, which drives spi_sck, spi_mosi and spi_cs_b. u_hsosc makes the 12 MHz clk."}
 :::
 
 ## Modules
 
 ### fpga_top
 
-`fpga_top` holds the module instances and wires them in a chain. (`i2s_receiver`, `sum_of_3`, `dc_removal`, `ring_buffer`, `fft_controller`, and `spi_frame_tx`)
+`fpga_top` wires `i2s_receiver`, `sum_of_3`, `dc_removal`, `ring_buffer`,
+`fft_controller`, and `spi_frame_tx` in a chain.
 
 ::: {.callout-note collapse="true" title="fpga_top.sv"}
 ```{.systemverilog filename="fpga/src/fpga_top.sv" include="../fpga/src/fpga_top.sv"}
@@ -37,22 +39,22 @@ The animation below steps through the chain once, one stage at a time.
 
 ### i2s_receiver
 
-`i2s_receiver` reads the microphone. It contains `i2s_clkgen`, which makes the
-I2S clocks, and `i2s_deserializer`, which turns the serial bits back into
-18-bit samples.
+`i2s_receiver` reads the microphone (Figure 2). It contains `i2s_clkgen`,
+which makes the I2S clocks, and `i2s_deserializer`, which turns the serial
+bits back into 18-bit samples.
 
 #### I2S protocol
 
-I2S sends audio over three wires. The FPGA is the master, so it drives the bit
-clock `bclk` (12 MHz / 4 = 3 MHz) and the word select `ws`, and the microphone
+I2S uses three wires. The FPGA is the master, so it drives the bit clock
+`bclk` (12 MHz / 4 = 3 MHz) and the word select `ws`, and the microphone
 answers on `sd`. Each frame is one `ws` period of 64 `bclk` periods, called
-slots: `ws` is low for slots 0 to 31 (the left channel) and high for 32 to 63
-(the right). `i2s_clkgen` counts these slots with two `counter`s, so a frame
-comes every 64 × 333 ns, which sets the sample rate to 46.875 kHz. The SEL pin
-is tied to GND, so the microphone only talks in the left half. It sends a
-24-bit two's complement word, MSB first, changing `sd` just after each rising
-edge of `bclk`. Only the top 18 bits carry data, and the MSB comes one `bclk`
-after `ws` falls, so it is read in slot 1 and the last data bit in slot 18.
+slots. `ws` is low for slots 0 to 31 (the left channel) and high for 32 to 63
+(the right). `i2s_clkgen` counts the slots with two `counter`s, so a frame
+comes every 64 × 333 ns and the sample rate is 46.875 kHz. The SEL pin is tied
+to GND, so the microphone only sends in the left half. It sends a 24-bit two's
+complement word, MSB first, changing `sd` just after each rising edge of
+`bclk`. Only the top 18 bits carry data. The MSB comes one `bclk` after `ws`
+falls, so it is read in slot 1 and the last data bit in slot 18.
 
 #### i2s_deserializer
 
@@ -61,20 +63,21 @@ current `slot` and a one-clock `sample_en` pulse in each slot, one `clk` after
 `bclk` falls, when `sd` has been stable for about 180 ns. The register shifts
 in `sd` only when `sample_en` is high and the slot is 1 to 18 of the left half.
 Each shift moves the word left and puts the new bit at the bottom, so after
-slot 18 the register holds the whole sample, and `sample_valid` pulses for one
-`clk`. The shift register is the `sample` output itself and does not change
-again until the next frame, so `sum_of_3` can read it any time before then.
+slot 18 the register holds the whole sample and `sample_valid` pulses for one
+`clk`. The shift register is the `sample` output and does not change until the
+next frame, so `sum_of_3` can read it any time before then. Figures 3 to 6 show
+the testbench waveforms.
 
-![i2s_receiver. i2s_clkgen makes bclk and ws and tells the deserializer when to read sd and which bit it is.](images/fpga/bd_i2s_receiver.svg){fig-alt="Block diagram of i2s_receiver. u_i2s_clkgen drives the ws and bclk outputs and sends sample_en and slot[5:0] to u_i2s_deserializer, an 18-bit shift register that takes sd and drives sample[17:0] and sample_valid."}
+![Figure 2: i2s_receiver. i2s_clkgen makes bclk and ws and tells the deserializer when to read sd and which bit it is.](images/fpga/bd_i2s_receiver.svg){fig-alt="Block diagram of i2s_receiver. u_i2s_clkgen drives the ws and bclk outputs and sends sample_en and slot[5:0] to u_i2s_deserializer, an 18-bit shift register that takes sd and drives sample[17:0] and sample_valid."}
 
 ::: {.callout-note collapse="true" title="Testbench waveforms"}
-![i2s_clkgen after reset. phase counts 0 to 3, bclk is phase[1], and sample_en pulses in phase 0, one clk after bclk falls.](images/fpga/i2s_clkgen_start.png){fig-alt="Questa waveform of clk, reset_b, phase, bclk, sample_en, slot and ws from 0 to 420 ns. After reset_b rises, phase counts 0 to 3, bclk is high for phases 2 and 3, sample_en pulses once per bclk period in phase 0, and slot counts up from 0."}
+![Figure 3: i2s_clkgen after reset. phase counts 0 to 3, bclk is phase[1], and sample_en pulses in phase 0, one clk after bclk falls.](images/fpga/i2s_clkgen_start.png){fig-alt="Questa waveform of clk, reset_b, phase, bclk, sample_en, slot and ws from 0 to 420 ns. After reset_b rises, phase counts 0 to 3, bclk is high for phases 2 and 3, sample_en pulses once per bclk period in phase 0, and slot counts up from 0."}
 
-![i2s_clkgen at a ws edge. ws changes on the same clk edge where bclk falls, as slot goes from 31 to 32.](images/fpga/i2s_clkgen_ws.png){fig-alt="Questa waveform of clk, phase, bclk, sample_en, slot and ws from 1140 to 1470 ns. ws rises at the same time bclk falls as slot goes from 31 to 32, and sample_en pulses in the next clk cycle."}
+![Figure 4: i2s_clkgen at a ws edge. ws changes on the same clk edge where bclk falls, as slot goes from 31 to 32.](images/fpga/i2s_clkgen_ws.png){fig-alt="Questa waveform of clk, phase, bclk, sample_en, slot and ws from 1140 to 1470 ns. ws rises at the same time bclk falls as slot goes from 31 to 32, and sample_en pulses in the next clk cycle."}
 
-![i2s_receiver reading the start of a word. ws falls at the start of slot 0, the microphone model sends the MSB after the next bclk rise, and the shift register takes it in on sample_en in slot 1. The short red marks on sd are where the model drives an unknown value in the window the datasheet allows sd to change.](images/fpga/i2s_receiver_bits.png){fig-alt="Questa waveform of clk, bclk, ws, sd, sample_en, slot and shift from 42.6 to 44.45 microseconds. ws falls as slot goes from 63 to 0. sample_en pulses once per bclk period, one clk after bclk falls, and shift changes from 13462 to 268C4, 0D189, 1A313 and 34627 on those pulses."}
+![Figure 5: i2s_receiver reading the start of a word. ws falls at the start of slot 0, the microphone model sends the MSB after the next bclk rise, and the shift register takes it in on sample_en in slot 1. The short red marks on sd are where the model drives an unknown value in the window the datasheet allows sd to change.](images/fpga/i2s_receiver_bits.png){fig-alt="Questa waveform of clk, bclk, ws, sd, sample_en, slot and shift from 42.6 to 44.45 microseconds. ws falls as slot goes from 63 to 0. sample_en pulses once per bclk period, one clk after bclk falls, and shift changes from 13462 to 268C4, 0D189, 1A313 and 34627 on those pulses."}
 
-![The counter stepping from 0 to 9, wrapping, holding while enable is low, and clearing on reset.](images/fpga/counter_tb.png){fig-alt="Questa waveform of clk, reset_b, enable and count from 0 to 240 ns. count steps 1 through 9, wraps to 0, steps to 3, holds at 3 while enable is low, and returns to 0 when reset_b falls."}
+![Figure 6: The counter stepping from 0 to 9, wrapping, holding while enable is low, and clearing on reset.](images/fpga/counter_tb.png){fig-alt="Questa waveform of clk, reset_b, enable and count from 0 to 240 ns. count steps 1 through 9, wraps to 0, steps to 3, holds at 3 while enable is low, and returns to 0 when reset_b falls."}
 :::
 
 ::: {.callout-note collapse="true" title="i2s_receiver.sv, i2s_clkgen.sv, i2s_deserializer.sv, counter.sv"}
@@ -90,12 +93,12 @@ again until the next frame, so `sum_of_3` can read it any time before then.
 
 ### sum_of_3
 
-`sum_of_3` adds each group of 3 samples into one 20-bit sum, which drops the
-sample rate from 46.875 kHz to 15.625 kHz. A 512-point FFT then covers 32.8 ms
-of sound with 30.5 Hz bins up to 7.8 kHz. A `counter` counts which sample of
-the group is arriving: the first one loads the running sum and the next two add
-to it. The sum is 2 bits wider than a sample, so it cannot overflow. Adding
-the 3 samples acts as a low-pass filter.
+`sum_of_3` adds each group of 3 samples into one 20-bit sum, which acts as a
+low-pass filter and drops the sample rate from 46.875 kHz to 15.625 kHz. A
+512-point FFT then covers 32.8 ms of sound with 30.5 Hz bins up to 7.8 kHz. A
+`counter` tracks which sample of the group is arriving. The first one loads the
+running sum and the next two add to it. The sum is 2 bits wider than a sample,
+so it cannot overflow.
 
 ::: {.callout-note collapse="true" title="sum_of_3.sv"}
 ```{.systemverilog filename="fpga/src/sum_of_3.sv" include="../fpga/src/sum_of_3.sv"}
@@ -105,29 +108,30 @@ the 3 samples acts as a low-pass filter.
 ### dc_removal
 
 The microphone output has a DC offset, which would put a large spike in the
-FFT's first bin. `dc_removal` subtracts a slow running average from each sum.
-On each sample the average moves 1/1024 of the way toward the new value, which
-is a shift instead of a divide (`AVERAGE_SHIFT = 10`). The average is kept with
-10 extra fraction bits so the small steps are not rounded away. This removes
-everything below about 2.4 Hz, far under the FFT's first 30.5 Hz bin. The
-result is clamped to 16 bits, so a very loud sound clips instead of wrapping
-around to the opposite sign.
+FFT's first bin. `dc_removal` subtracts a slow running average from each sum:
 
-`AVERAGE_SHIFT` sets how slowly the average moves. `average_acc` holds the
-average times 2^10 = 1024, and each sample the block adds the whole
-`difference = sum − average` to it, so the average itself only moves by
-`difference` / 1024. The steps shrink as the average nears the offset, so it
-settles in about 0.3 s and the output ends up centered on 0. The shift is a
-tradeoff: a larger one gives a steadier average that passes even the lowest
-notes, but takes longer to settle after power-up or a change in offset, and
-needs a wider `average_acc`. A smaller one settles faster but starts to cut
-into the low notes and lets loud sounds pull the average around. 10 settles
-quickly and still sits far below the FFT's first 30.5 Hz bin.
+1. `average_acc` holds the average times 2^10 = 1024, so the average has 10
+   extra fraction bits and small steps are not rounded away.
+2. On each sample the block adds `difference = sum − average` to
+   `average_acc`. The average itself moves by `difference` / 1024, 1/1024 of
+   the way toward the new value, using a shift instead of a divide
+   (`AVERAGE_SHIFT = 10`).
+3. The output is `sum − average`, clamped to 16 bits, so a very loud sound
+   clips instead of wrapping around to the opposite sign.
+
+The steps shrink as the average nears the offset, so it settles in about 0.3 s
+and the output ends up centered on 0. This removes everything below about
+2.4 Hz, far under the FFT's first 30.5 Hz bin. A larger `AVERAGE_SHIFT` gives
+a steadier average that passes even the lowest notes, but settles more slowly
+after power-up or a change in offset and needs a wider `average_acc`. A smaller
+one settles faster but cuts into low notes and lets loud sounds pull the
+average around. Figures 7 and 8 show the settling and the clamping in
+simulation.
 
 ::: {.callout-note collapse="true" title="Testbench waveforms"}
-![A 500 Hz tone on a DC offset of 20,000. average rises toward the offset while pcm, which starts out sitting on the offset, settles to the tone alone, centered on 0. The testbench sends a sum every 4 clk instead of every 768, so this shows in 410 µs what takes about 0.66 s on the board.](images/fpga/dc_removal_tone.png){fig-alt="Questa analog waveform of average and pcm from 0 to 410 microseconds. average curves up from 0 and levels off. pcm is a dense tone whose center starts high and drifts down until it is centered on 0."}
+![Figure 7: A 500 Hz tone on a DC offset of 20,000. average rises toward the offset while pcm, which starts out sitting on the offset, settles to the tone alone, centered on 0. The testbench sends a sum every 4 clk instead of every 768, so this shows in 410 µs what takes about 0.66 s on the board.](images/fpga/dc_removal_tone.png){fig-alt="Questa analog waveform of average and pcm from 0 to 410 microseconds. average curves up from 0 and levels off. pcm is a dense tone whose center starts high and drifts down until it is centered on 0."}
 
-![Saturation. With the average at −20,000, the largest sum (393,213) clamps to 32,767, the most negative (−393,216) clamps to −32,768, and 12,767 gives 32,728, just under the limit.](images/fpga/dc_removal_samples.png){fig-alt="Questa waveform of clk, sum_valid, sum, average_acc, average, pcm and pcm_valid. Three sum_valid pulses read 393213, -393216 and 12767. pcm becomes 32767, -32768 and 32728."}
+![Figure 8: Saturation. With the average at −20,000, the largest sum (393,213) clamps to 32,767, the most negative (−393,216) clamps to −32,768, and 12,767 gives 32,728, just under the limit.](images/fpga/dc_removal_samples.png){fig-alt="Questa waveform of clk, sum_valid, sum, average_acc, average, pcm and pcm_valid. Three sum_valid pulses read 393213, -393216 and 12767. pcm becomes 32767, -32768 and 32728."}
 :::
 
 ::: {.callout-note collapse="true" title="dc_removal.sv"}
@@ -142,12 +146,13 @@ overwriting the oldest one, so it always holds the last 512 samples. Every 312
 samples (20 ms) it pulses `frame_ready`, and `fft_controller` reads the frame
 back oldest first through `read_index`, so each FFT window overlaps the last
 one by 200 samples. The RAM has separate read and write ports, so the frame can
-be read while new samples keep arriving. The RAM's read is registered, which
-lets Radiant build it from 2 of the UP5K's block RAMs, and no frame is sent
-until all 512 addresses have been written once after reset.
+be read while new samples keep arriving, and its read is registered, so Radiant
+builds it from 2 of the UP5K's block RAMs. No frame is sent until all 512
+addresses have been written once after reset. Figure 9 shows a frame boundary
+in simulation.
 
 ::: {.callout-note collapse="true" title="Testbench waveforms"}
-![A frame boundary. Sample 623 is written at write_addr 111, hop_count wraps from 311 to 0, and frame_ready pulses with frame_start = 112. read_index 0 then returns sample 112, the oldest one kept, and each later index returns the next sample one clk after it is asked for.](images/fpga/ring_buffer_frame.png){fig-alt="Questa waveform of clk, pcm_valid, pcm, write_addr, hop_count, filled, frame_ready, frame_start, read_index and read_data from 24.88 to 25.08 microseconds. write_addr steps 110, 111, 112 and hop_count steps 310, 311, 0. frame_ready pulses for one clk and frame_start changes from 312 to 112. read_index counts 0, 1, 2 and read_data follows one clk later."}
+![Figure 9: A frame boundary. Sample 623 is written at write_addr 111, hop_count wraps from 311 to 0, and frame_ready pulses with frame_start = 112. read_index 0 then returns sample 112, the oldest one kept, and each later index returns the next sample one clk after it is asked for.](images/fpga/ring_buffer_frame.png){fig-alt="Questa waveform of clk, pcm_valid, pcm, write_addr, hop_count, filled, frame_ready, frame_start, read_index and read_data from 24.88 to 25.08 microseconds. write_addr steps 110, 111, 112 and hop_count steps 310, 311, 0. frame_ready pulses for one clk and frame_start changes from 312 to 112. read_index counts 0, 1, 2 and read_data follows one clk later."}
 :::
 
 ::: {.callout-note collapse="true" title="ring_buffer.sv, dual_port_ram.sv"}
@@ -159,25 +164,27 @@ until all 512 addresses have been written once after reset.
 
 ### fft_controller and fft
 
-`fft_controller` is an FSM that runs the FFT once per frame by signaling `fft`. On `frame_ready` it
-resets the FFT, loads the 512 samples from the ring buffer as real inputs,
-starts it, and waits about 4,600 clocks for `done`. It then reads out bins
-X[0] to X[255] one per clock to the output drivers. The input is real, so the
-other 256 bins are mirror images and are not sent. The FFT itself is described
-in the riskiest element section: each stage shifts its result down by one bit
-(`STAGE_SHIFT = 1`), so the output is the FFT divided by 512 and never
-overflows.
+`fft_controller` runs `fft` once per frame. On `frame_ready` it resets the FFT,
+loads the 512 samples from the ring buffer as real inputs, starts it, and waits
+about 4,600 clocks for `done`. It then reads out bins X[0] to X[255] one per
+clock to the output drivers. The input is real, so the other 256 bins are
+mirror images and are not sent. Each FFT stage shifts its result down by one
+bit (`STAGE_SHIFT = 1`), so the output is the FFT divided by 512 and never
+overflows (see the [midpoint report](midpoint.qmd#riskiest-element-update)).
 
 #### FSM
 
-`fft_controller` is a Moore FSM with binary state encoding and a 10-bit counter,
-`cnt`, that counts samples while loading and bins while reading. The ring
-buffer and the FFT RAMs are synchronous, so each read returns its data one
-clock after the address. To line the two up, the load strobe (`load_v`) and
-the FFT write address (`load_adr`) are delayed one clock behind `read_index`,
-which is why `LOAD` runs for 513 clocks instead of 512. `cnt` is cleared twice per frame, in `FFT_RESET` before loading and on `done` before reading. In between it holds its last value, 512 through `START` and `RUN` and 255 through `DONE` and `IDLE`.
+`fft_controller` is a Moore FSM (Figure 10) with binary state encoding and a
+10-bit counter, `cnt`, that counts samples while loading and bins while
+reading. The ring buffer and the FFT RAMs are synchronous, so each read returns
+its data one clock after the address. To line the two up, the load strobe
+(`load_v`) and the FFT write address (`load_adr`) are delayed one clock behind
+`read_index`, so `LOAD` runs for 513 clocks instead of 512. `cnt` is cleared
+twice per frame, in `FFT_RESET` before loading and on `done` before reading.
+In between it holds its last value: 512 through `START` and `RUN`, and 255
+through `DONE` and `IDLE`.
 
-![fft_controller state diagram. Each state shows the output it drives, and fft_busy is high in every state but IDLE.](images/fpga/fft_controller_fsm.svg){fig-alt="State diagram of fft_controller. reset enters IDLE, which loops on not frame_ready. frame_ready goes to FFT_RESET, then LOAD, which loops while cnt is not 512 and goes to START when cnt equals 512. START goes to RUN, which loops until done, then READ, which loops while cnt is not 255 and goes to DONE when cnt equals 255. DONE returns to IDLE."}
+![Figure 10: fft_controller state diagram. Each state shows the output it drives, and fft_busy is high in every state but IDLE.](images/fpga/fft_controller_fsm.svg){fig-alt="State diagram of fft_controller. reset enters IDLE, which loops on not frame_ready. frame_ready goes to FFT_RESET, then LOAD, which loops while cnt is not 512 and goes to START when cnt equals 512. START goes to RUN, which loops until done, then READ, which loops while cnt is not 255 and goes to DONE when cnt equals 255. DONE returns to IDLE."}
 
 | State | Datapath action | Next state | Outputs |
 |---|---|---|---|
@@ -191,13 +198,14 @@ which is why `LOAD` runs for 513 clocks instead of 512. `cnt` is cleared twice p
 
 : fft_controller states
 
-`fft_busy` is high in every state but `IDLE`, so it can trigger a scope for
-timing. One frame takes about 5,380 clocks, or 0.45 ms at 12 MHz, so the
-controller is idle for over 97% of each 20 ms hop. The output drivers copy the
-bins as they come out during `READ`, so the next frame can start right away.
+`fft_busy` is high in every state but `IDLE` and is brought out to a pin to
+trigger a scope. One frame takes about 5,380 clocks, or 0.45 ms at 12 MHz, so
+the controller is idle for over 97% of each 20 ms hop. The output drivers copy
+the bins as they come out during `READ`, so the next frame can start right
+away. Figure 11 shows the full chain loading one frame into the FFT.
 
 ::: {.callout-note collapse="true" title="Testbench waveforms"}
-![The full chain in fpga_top_tb loading one frame into the FFT. frame_ready pulses, read_index ramps from 0 to 511 over 512 clk, and read_data shows the 512 samples oldest first: a 1 kHz test tone from the microphone model, about 33 cycles in the 32.8 ms window.](images/fpga/fpga_top_frame.png){fig-alt="Questa waveform from 39.921 to 39.966 ms. frame_ready pulses once at the left. read_index is an analog ramp from 0 to 511. read_data is an analog tone of about 33 cycles."}
+![Figure 11: The full chain in fpga_top_tb loading one frame into the FFT. frame_ready pulses, read_index ramps from 0 to 511 over 512 clk, and read_data shows the 512 samples oldest first: a 1 kHz test tone from the microphone model, about 33 cycles in the 32.8 ms window.](images/fpga/fpga_top_frame.png){fig-alt="Questa waveform from 39.921 to 39.966 ms. frame_ready pulses once at the left. read_index is an analog ramp from 0 to 511. read_data is an analog tone of about 33 cycles."}
 :::
 
 ::: {.callout-note collapse="true" title="fft_controller.sv"}
@@ -206,18 +214,36 @@ bins as they come out during `READ`, so the next frame can start right away.
 :::
 
 #### fft
-`fft` performs a 2^M point FFT (set to M = 9 for a 512 point FFT) on data that is 2*width bits wide (width = 16 for a 32 bit width). Thus, the fft takes in a 32-bit sample of time-domain data from the ring buffer per cycle for 512 cycles when `load` is triggered and uses a counter to output a 32-bit sample of frequency-domain data per cycle for 512 cycles starting when `fft_agu` asserts `done`. `fft_agu` is the address generation unit that tracks the butterfly index and the level of the FFT, and generates the appropriate addresses which are routed to the two instantiations of `singleport_RAM` by `parity_steer`, which chooses the correct RAM address and write enables such that two values can be written or read in the same cycle. Values from `singleport_RAM` and `fft_twiddleROM`, which generates the twiddle factors needed for an FFT, are the inputs to `fft_butterfly` which performs the mathematical part of the FFT. The values are written back to the same addresses they were read from, routed to the correct RAM banks by `parity_steer`. 
 
-![`fft` module block diagram](images/fpga/bd_fft_redone.svg){fig-alt="Block diagram of fft module. fft_butterfly performs the multiplication, with the inputs provided by the singleport_RAM blocks and the address generation provided by fft_agu. parity_steer directs the addresses to the right singleport_RAM block."}
+`fft` computes a 2^M-point FFT (M = 9 for 512 points) on words 2·width bits
+wide (width = 16, so 32-bit words). While `load` is high it takes in one 32-bit
+time-domain sample from the ring buffer per cycle for 512 cycles. When
+`fft_agu` asserts `done`, a counter reads out one 32-bit frequency-domain value
+per cycle for 512 cycles. Figure 12 shows how the parts connect:
 
-![`fft_agu` module block diagram, showing how the addresses based on `fft_level` and `fly_ind`  determine the terms to be multiplied.](images/fpga/bd_fft_agu.svg){fig-alt="Block diagram of fft_agu module. fft_level and fly_ind, determine which addresses should be generated."}
+- `fft_agu` is the address generation unit. It tracks the butterfly index and
+  the FFT level and generates the RAM and twiddle addresses (Figure 13).
+- `parity_steer` routes the addresses to the two `singleport_RAM` banks and
+  sets their write enables so that two values can be read or written in the
+  same cycle (Figure 14).
+- `fft_twiddleROM` holds the twiddle factors.
+- `fft_butterfly` does the arithmetic on two values from the RAMs and a twiddle
+  factor. Its results are written back to the addresses they were read from,
+  routed to the correct bank by `parity_steer`.
 
-![`parity_steer` module block diagram, which uses the XOR of `adrA` (the address of input a) to determine which `singleport_RAM` to send the a and b values to. It also addresses the special cases of `load` and `done`, where a high on `load` specifies one value being read into memory at a time, and `done` specifies both banks reading the same address](images/fpga/bd_parity_steer.svg){fig-alt="Block diagram of parity_steer module. This module uses the XOR of adrA to determine which address to send to which RAM block."}
+Figures 15 and 16 show the `fft` testbench loading a frame and checking the
+output.
+
+![Figure 12: `fft` module block diagram.](images/fpga/bd_fft_redone.svg){fig-alt="Block diagram of fft module. fft_butterfly performs the multiplication, with the inputs provided by the singleport_RAM blocks and the address generation provided by fft_agu. parity_steer directs the addresses to the right singleport_RAM block."}
+
+![Figure 13: `fft_agu` module block diagram, showing how the addresses based on `fft_level` and `fly_ind`  determine the terms to be multiplied.](images/fpga/bd_fft_agu.svg){fig-alt="Block diagram of fft_agu module. fft_level and fly_ind, determine which addresses should be generated."}
+
+![Figure 14: `parity_steer` module block diagram, which uses the XOR of `adrA` (the address of input a) to determine which `singleport_RAM` to send the a and b values to. It also addresses the special cases of `load` and `done`, where a high on `load` specifies one value being read into memory at a time, and `done` specifies both banks reading the same address](images/fpga/bd_parity_steer.svg){fig-alt="Block diagram of parity_steer module. This module uses the XOR of adrA to determine which address to send to which RAM block."}
 
 ::: {.callout-note collapse="true" title="Testbench waveforms"}
-![Once reset pulses and load is high, the input goes into rd ](images/fpga/fft_testbench-signal_in.png){fig-alt="Questa waveform from 0ps to 5.47 us. Reset pulses once at left and load goes high. rd is an digital increase from 0 to 511"}
+![Figure 15: Once `reset` pulses and `load` is high, the input samples go in on `rd`.](images/fpga/fft_testbench-signal_in.png){fig-alt="Questa waveform from 0ps to 5.47 us. Reset pulses once at left and load goes high. rd is an digital increase from 0 to 511"}
 
-![Once done goes high, the output goes into wd and is verified with the expected values generated using a python file. ](images/fpga/fft_testbench-output_correct.png){fig-alt="Questa waveform from 51.237us to 51.319 us. Done stays high and the FFT-outputs are sent to wd, which are checked against values in expected"}
+![Figure 16: Once `done` goes high, the outputs come out on `wd` and are checked against expected values generated in Python.](images/fpga/fft_testbench-output_correct.png){fig-alt="Questa waveform from 51.237us to 51.319 us. Done stays high and the FFT-outputs are sent to wd, which are checked against values in expected"}
 
 :::
 
@@ -248,20 +274,23 @@ the FFT can start on the next frame while this one is still going out.
 
 #### FSM
 
-`spi_frame_tx` is a two-state Moore FSM with a 10-bit word counter,
+`spi_frame_tx` is a two-state Moore FSM (Figure 17) with a 10-bit word counter,
 `word_idx`. While the FFT reads out its bins, the driver writes them into its
 RAM, but only if it was in `IDLE` when X[0] arrived (the `taking` flag), so a
 frame that is still being sent is never overwritten. When `send` pulses and the
 frame was taken, it goes to `SEND`. In `SEND` it starts a word on `spi_word_tx`
-every time that block is not busy and adds one to `word_idx`. Word 0 is the
-sync word `A55A`, word 1 is `{frame_num, STAGE_SHIFT}`, and for words 2 to 513,
-`word_idx − 2` picks the bin (upper bits) and real or imaginary part (lowest
-bit) from the RAM. After word 513 finishes it goes back to `IDLE`, which clears
-`word_idx`. `cs_b` comes from a flip-flop set from the next state, so it falls
-just before the first `sck` edge and rises just after the last, and the pin
-cannot glitch.
+each time that block is not busy and increments `word_idx`:
 
-![spi_frame_tx state diagram.](images/fpga/spi_frame_tx_fsm.svg){fig-alt="State diagram of spi_frame_tx. reset enters IDLE, where cs_b is 1, which loops while not send and taking. send and taking goes to SEND, where cs_b is 0, which loops while tx_busy or word_idx is not 514, and returns to IDLE when tx_busy is low and word_idx equals 514."}
+- word 0 is the sync word `A55A`,
+- word 1 is `{frame_num, STAGE_SHIFT}`,
+- for words 2 to 513, `word_idx − 2` picks the bin (upper bits) and the real or
+  imaginary part (lowest bit) from the RAM.
+
+After word 513 finishes it goes back to `IDLE`, which clears `word_idx`.
+`cs_b` comes from a flip-flop set from the next state, so it falls just before
+the first `sck` edge, rises just after the last, and cannot glitch.
+
+![Figure 17: spi_frame_tx state diagram.](images/fpga/spi_frame_tx_fsm.svg){fig-alt="State diagram of spi_frame_tx. reset enters IDLE, where cs_b is 1, which loops while not send and taking. send and taking goes to SEND, where cs_b is 0, which loops while tx_busy or word_idx is not 514, and returns to IDLE when tx_busy is low and word_idx equals 514."}
 
 | State | Datapath action | Next state | Outputs |
 |---|---|---|---|
@@ -273,16 +302,17 @@ cannot glitch.
 `spi_word_tx` sends one 16-bit word. On `start` it loads the word into a shift
 register and sets `busy`, and `sdo` is always the register's MSB. A counter
 `div` counts 2 `clk` for each half of `sck` (`HALF_PERIOD = 2`). After the
-first half `sck` rises, which is when the MCU reads the bit, and after the
-second half `sck` falls and the register shifts the next bit onto `sdo`.
-`bits_left` counts down from 16, and `busy` drops after the last falling edge.
-Each bit takes 4 `clk`, so `sck` runs at 3 MHz, and a word takes 64 `clk` plus
-one idle `clk` before the next starts, about 2.8 ms for the whole frame.
+first half `sck` rises, which is when the MCU reads the bit. After the second
+half `sck` falls and the register shifts the next bit onto `sdo`. `bits_left`
+counts down from 16, and `busy` drops after the last falling edge. Each bit
+takes 4 `clk`, so `sck` runs at 3 MHz, and a word takes 64 `clk` plus one idle
+`clk` before the next starts. Figures 18 and 19 show a frame on the
+oscilloscope.
 
 ::: {.callout-note collapse="true" title="SPI oscilloscope captures"}
-![One whole frame on the board. CS (yellow) is low for 2.858 ms, and SCLK (green) has 8,224 pulses, 514 words × 16 bits, as expected. FFT_BUSY (pink) is high for 468 µs while the FFT runs, and the frame starts as soon as it ends.](images/fpga/spi_scope_frame.png){fig-alt="Keysight oscilloscope capture of CS, SCLK, SDO and FFT_BUSY over about 3.9 ms. CS goes low for one long pulse while SCLK and SDO toggle densely, and FFT_BUSY is high just before CS falls. Measurements: positive pulse count on SCLK 8.224k, negative width of CS 2.8584 ms, positive width of FFT_BUSY 467.76 microseconds."}
+![Figure 18: One whole frame on the board. CS (yellow) is low for 2.858 ms, and SCLK (green) has 8,224 pulses, 514 words × 16 bits, as expected. FFT_BUSY (pink) is high for 468 µs while the FFT runs, and the frame starts as soon as it ends.](images/fpga/spi_scope_frame.png){fig-alt="Keysight oscilloscope capture of CS, SCLK, SDO and FFT_BUSY over about 3.9 ms. CS goes low for one long pulse while SCLK and SDO toggle densely, and FFT_BUSY is high just before CS falls. Measurements: positive pulse count on SCLK 8.224k, negative width of CS 2.8584 ms, positive width of FFT_BUSY 467.76 microseconds."}
 
-![The start of a frame, zoomed in, with the bits read at each rising edge of SCLK written under SDO (MOSI). The first word is the sync word A55A.](images/fpga/spi_scope_start.png){fig-alt="Keysight oscilloscope capture of CS, SCLK, SDO and FFT_BUSY over 20 microseconds, annotated. CS falls, then SCLK sends 51 pulses in groups of 16. The bit read at each rising edge is written under SDO, and a bracket marks the first word, the A55A sync word."}
+![Figure 19: The start of a frame, zoomed in, with the bits read at each rising edge of SCLK written under SDO (MOSI). The first word is the sync word A55A.](images/fpga/spi_scope_start.png){fig-alt="Keysight oscilloscope capture of CS, SCLK, SDO and FFT_BUSY over 20 microseconds, annotated. CS falls, then SCLK sends 51 pulses in groups of 16. The bit read at each rising edge is written under SDO, and a bracket marks the first word, the A55A sync word."}
 :::
 
 ::: {.callout-note collapse="true" title="spi_frame_tx.sv, spi_word_tx.sv"}
@@ -311,17 +341,12 @@ The clock comes from the internal HSOSC, so it has no pin. The full wiring is
 on the [Hardware and BOM](documentation.qmd#schematics) page.
 
 ::: {.callout-warning title="TODO (Gabe/Katie): pin file on main"}
-The SPI pins above (P21, P10, P25, through SW7) are the ones used on the
-board. The `.pdc` on `fpga-simplified-final` does not have them yet, so when
-that branch is merged into `main`, make sure the merged
-`fpga/Radiant/AVIPEe155/AVIPEe155.pdc` uses P21, P10 and P25 and that its
-comment says to turn on only those three SW7 switches.
+When merging `fpga-simplified-final` into `main`, make sure
+`fpga/Radiant/AVIPEe155/AVIPEe155.pdc` uses P21, P10 and P25 (that branch's
+`.pdc` does not yet) and says to turn on only those three SW7 switches.
 :::
 
 ## Resources and Timing
 
-The design uses 1,204 of the 5,280 LUTs (23%), 12 of the 30 block RAMs, and 4
-of the 8 DSP blocks, which do the FFT's complex multiply. It meets timing at
-12 MHz, and the slowest path, inside the FFT, has 1.05 ns of slack. These
-numbers are from the build before `parity_steer` was split out of `fft`
-(see the TODO on the [Results](results.qmd#fpga-resources) page).
+The LUT, block RAM and DSP use and the timing slack are listed under
+[FPGA Resources](results.qmd#fpga-resources) on the Results page.

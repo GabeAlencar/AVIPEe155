@@ -4,8 +4,8 @@ title: Hardware and Bill of Materials
 
 ## New Hardware
 
-The project uses one new MCU feature, one new kind of FPGA hardware, and two new
-external parts that were not covered in the E155 labs.
+The project uses two external parts, one MCU peripheral, and one kind of FPGA
+hardware that were not covered in the E155 labs.
 
 ### SPH0645 I2S MEMS Microphone
 
@@ -13,62 +13,59 @@ The [Adafruit SPH0645LM4H-B breakout](https://www.adafruit.com/product/3421)
 is a digital MEMS microphone with an I2S output. It has no analog output, so
 the FPGA reads it directly with no ADC.
 
-- **Interface.** The FPGA is the I2S master. It drives the bit clock (`BCLK`)
-  and the word select (`LRCL`, called `ws` in the HDL), and the microphone
-  answers on `DOUT`. The datasheet allows a bit clock from 2.048 to 4.096 MHz,
-  and the FPGA runs it at 12 MHz / 4 = 3 MHz.
-- **Data format.** Each word select period is 64 bit clocks, with 32 for the
-  left channel and 32 for the right. The `SEL` pin is tied to ground, so the
-  microphone sends only in the left half. Each sample is a 24-bit two's
-  complement word, MSB first, starting one bit clock after `ws` falls. Only the
-  top 18 bits carry data.
-- **Level.** The output has a DC offset, which the FPGA removes, and speech at
-  a normal level is about 55 dB below full scale, which is why the FPGA keeps
-  the low 16 bits of each 20-bit sum (see [dc_removal](fpga-design.qmd#dc_removal)).
-- **Power.** 3.3 V from the breadboard adapter's J3 header (J1 has only +5 V and
+- Interface: the FPGA is the I2S master. It drives the bit clock (`BCLK`) and
+  the word select (`LRCL`, called `ws` in the HDL), and the microphone answers
+  on `DOUT`. The datasheet allows a bit clock from 2.048 to 4.096 MHz, and the
+  FPGA runs it at 12 MHz / 4 = 3 MHz.
+- Data format: `SEL` is tied to ground, so the microphone sends only in the
+  left half of each 64-clock word select period, as a 24-bit two's complement
+  word with 18 data bits (see [I2S protocol](fpga-design.qmd#i2s-protocol)).
+- Level: the output has a DC offset, which the FPGA removes. Speech at a
+  normal level is about 55 dB below full scale, which is why the FPGA keeps
+  the low 16 bits of each 20-bit sum (see
+  [dc_removal](fpga-design.qmd#dc_removal)).
+- Power: 3.3 V from the breadboard adapter's J3 header (J1 has only +5 V and
   VIN).
 
 ### Waveshare 6inch HD e-Paper HAT with IT8951 Controller
 
 The display is a [Waveshare 6inch HD
-e-Paper HAT](https://www.waveshare.com/6inch-HD-e-Paper-HAT.htm): a
+e-Paper HAT](https://www.waveshare.com/6inch-HD-e-Paper-HAT.htm), a
 1448 × 1072 e-ink panel on a board with an ITE IT8951 timing controller. The
-IT8951 holds the image in memory on the HAT and handles the panel's high-voltage
-waveforms, so the MCU only has to send pixels and commands.
+IT8951 holds the image in memory on the HAT and generates the panel's
+high-voltage waveforms, so the MCU only sends pixels and commands.
 
-- **Interface.** A switch on the HAT selects the host interface, and this
-  project uses SPI. Every transaction is chip select low, a 16-bit preamble (`0x6000`
-  command, `0x0000` write data, `0x1000` read data), and then 16-bit words. The
-  controller drives a `HRDY` line high when it can take the next word, and the
-  MCU waits for it before every preamble and data block. `RST` is an active-low
-  reset.
-- **Image load and display.** The MCU writes the image buffer address
-  (`LISAR`), starts a load area (`LD_IMG_AREA`), streams the pixels, ends the
-  load (`LD_IMG_END`), and then asks for a refresh of a rectangle
-  (`DPY_BUF_AREA`) with a chosen waveform.
-- **Waveforms.** GC16 is a full 16-level refresh that flashes the panel and
-  clears ghosting. A2 is a fast 2-level update that is used for every
-  spectrogram strip. INIT clears the panel at boot.
-- **1 bit per pixel.** In 1-bpp mode one image is 1440 × 1072 / 8 = 192,960
-  bytes, a quarter of the 8-bpp size. The width must be a multiple of 32
-  pixels, so the MCU uses 1440 of the 1448 columns.
-- **Power.** 5 V from the breadboard adapter (J1-19).
+- Interface: a switch on the HAT selects SPI. Every transaction is chip select
+  low, a 16-bit preamble (`0x6000` command, `0x0000` write data, `0x1000` read
+  data), and then 16-bit words. The controller drives `HRDY` high when it can
+  take the next word, and the MCU waits for it before every preamble and data
+  block. `RST` is an active-low reset.
+- Image load and display: the MCU writes the image buffer address (`LISAR`),
+  starts a load area (`LD_IMG_AREA`), streams the pixels, ends the load
+  (`LD_IMG_END`), and then requests a refresh of a rectangle (`DPY_BUF_AREA`)
+  with a chosen waveform.
+- Waveforms: GC16 is a full 16-level refresh that flashes the panel and clears
+  ghosting. A2 is a fast 2-level update, used for every spectrogram strip.
+  INIT clears the panel at boot.
+- 1 bit per pixel: one 1-bpp image is 1440 × 1072 / 8 = 192,960 bytes, a
+  quarter of the 8-bpp size. The width must be a multiple of 32 pixels, so the
+  MCU uses 1440 of the 1448 columns.
+- Power: 5 V from the breadboard adapter (J1-19).
 
-The MCU side of the driver is described on the [MCU Design](mcu-design.qmd#it8951-e-paper-driver)
-page.
+The MCU side of the driver is described under [IT8951 E-Paper
+Driver](mcu-design.qmd#it8951-e-paper-driver).
 
 ### New MCU Peripheral: DMA (with SPI slave mode and EXTI)
 
-The labs used SPI only as a master with the CPU moving each byte. This project
+The labs used SPI only as a master, with the CPU moving each byte. This project
 uses the STM32L432KC's DMA controller on both SPI ports:
 
-- **SPI3 as a receive-only slave with DMA2 channel 1.** The FPGA clocks in
-  514 16-bit words per frame at 3 MHz, and DMA copies them to memory with no
-  CPU work. A rising-edge interrupt on the FPGA's chip select (EXTI line 9 on
-  PA9) marks the end of each frame and re-arms SPI3 and DMA in the gap before
-  the next one.
-- **SPI1 as a master with DMA1 channel 3.** DMA sends each band of image rows
-  to the IT8951 while the CPU draws the next band into a second buffer.
+- SPI3 is a receive-only slave with DMA2 channel 1. DMA copies the FPGA's 514
+  words per frame to memory with no CPU work, and a rising-edge interrupt on
+  the FPGA's chip select (EXTI line 9 on PA9) re-arms SPI3 and DMA between
+  frames ([details](mcu-design.qmd#receiving-frames-from-the-fpga)).
+- SPI1 is a master with DMA1 channel 3. DMA sends each band of image rows to
+  the IT8951 while the CPU draws the next band.
 
 ### New FPGA IP: Embedded Block RAM and SB_MAC16 DSP Blocks
 
@@ -76,36 +73,34 @@ The FFT needs far more storage and multiplies than a lab design. The iCE40 UP5K
 has 30 blocks of 4 kbit embedded block RAM (EBR) and 8 SB_MAC16 DSP blocks.
 The ring buffer and FFT memories are written so that Radiant maps them to EBR
 (registered reads, one read and one write port), and the butterfly's complex
-multiply maps to 4 of the DSP blocks. The [FPGA Design](fpga-design.qmd)
-page explains how the FFT is rearranged to work with single-port synchronous
-RAM.
+multiply maps to 4 of the DSP blocks. The [FPGA Design](fpga-design.qmd#fft)
+page explains how the FFT is arranged to work with single-port synchronous RAM.
 
 ## Schematics
 
 ### Full System Schematic
 
 ::: {.column-page}
-![Every connection in the final system. Pins are from the FPGA's constraint file (`fpga/Radiant/AVIPEe155/AVIPEe155.pdc`) and the MCU's `mcu/src/config.h`. The FPGA's SPI outputs reach the MCU through dev board DIP switch SW7 instead of jumper wires.](images/system-schematic.svg){fig-alt="Wiring schematic. The SPH0645 breakout's 3V pin goes to +3.3 V on adapter J3-2, and GND and SEL go to ground. The FPGA on the UPduino v3.1 drives bclk on P11 (J1-4) and ws on P6 (J1-5) to the microphone and reads sd on P48 (J1-7). The FPGA's spi_sck on P21, spi_mosi on P10 and spi_cs_b on P25 pass through three closed switches of dev board DIP switch SW7 to MCU pins PB3 (SPI3_SCK), PB5 (SPI3_MOSI) and PA9 (cs_b, EXTI9). PB4 is driven low as a shield. P44 fft_busy goes to a scope test point on J3-15 and P34 reset_b goes to push button SW0. The MCU connects to the e-paper HAT's 40-pin header: PA5 SPI1_SCK to pin 23 SCLK, PA12 SPI1_MOSI to pin 19 MOSI, pin 21 MISO to PA11 SPI1_MISO, PA8 to pin 24 CS, pin 18 HRDY to PB0, PB1 to pin 11 RST, +5V to pin 2 and GND to pin 6."}
+![Figure 1: Every connection in the final system. Pins are from the FPGA's constraint file (`fpga/Radiant/AVIPEe155/AVIPEe155.pdc`) and the MCU's `mcu/src/config.h`. The FPGA's SPI outputs reach the MCU through dev board DIP switch SW7 instead of jumper wires.](images/system-schematic.svg){fig-alt="Wiring schematic. The SPH0645 breakout's 3V pin goes to +3.3 V on adapter J3-2, and GND and SEL go to ground. The FPGA on the UPduino v3.1 drives bclk on P11 (J1-4) and ws on P6 (J1-5) to the microphone and reads sd on P48 (J1-7). The FPGA's spi_sck on P21, spi_mosi on P10 and spi_cs_b on P25 pass through three closed switches of dev board DIP switch SW7 to MCU pins PB3 (SPI3_SCK), PB5 (SPI3_MOSI) and PA9 (cs_b, EXTI9). PB4 is driven low as a shield. P44 fft_busy goes to a scope test point on J3-15 and P34 reset_b goes to push button SW0. The MCU connects to the e-paper HAT's 40-pin header: PA5 SPI1_SCK to pin 23 SCLK, PA12 SPI1_MOSI to pin 19 MOSI, pin 21 MISO to PA11 SPI1_MISO, PA8 to pin 24 CS, pin 18 HRDY to PB0, PB1 to pin 11 RST, +5V to pin 2 and GND to pin 6."}
 :::
 
-The FPGA to MCU link first went through the breadboard adapter's ribbon cable
-and jumper wires. Over that path `sck` rang enough that the MCU counted some
-bits twice. Routing the three signals through SW7 on the dev board, and driving
-the unused PB4 low so it acts as a ground between `sck` and `mosi` in the
-ribbon cable, fixed it.
+Figure 1 shows the full wiring. The FPGA to MCU link first went through the
+breadboard adapter's ribbon cable and jumper wires. Over that path `sck` rang
+enough that the MCU counted some bits twice. Routing the three signals through
+SW7 on the dev board, and driving the unused PB4 low so it acts as a ground
+between `sck` and `mosi` in the ribbon cable, fixed it.
 
 ::: {.callout-warning title="TODO (Gabe/Katie): check the schematic against the build"}
-This schematic was drawn from the pin constraints and `mcu/src/config.h`.
-Check every wire on the real board, confirm that only the PB3-P21, PB5-P10 and
-PA9-P25 positions of SW7 are on, and fix the figure if anything differs.
+Check every wire on the real board against Figure 1, including that only the
+PB3-P21, PB5-P10 and PA9-P25 positions of SW7 are on, and fix the figure if
+anything differs.
 :::
 
 ### Breadboard
 
 ::: {.callout-warning title="TODO (Gabe/Katie): breadboard photo"}
-Add a labeled photo of the wired breadboard and dev board (microphone,
-breadboard adapter, SW7 settings, and the cable to the e-paper HAT), saved as
-`docs/images/photos/breadboard.jpg`.
+Add a labeled photo of the wired breadboard and dev board (microphone, adapter,
+SW7 settings, cable to the HAT) as `docs/images/photos/breadboard.jpg`.
 :::
 
 ## Bill of Materials
@@ -121,10 +116,9 @@ breadboard adapter, SW7 settings, and the cable to the e-paper HAT), saved as
 : Bill of materials (list prices from the proposal) {.striped}
 
 ::: {.callout-warning title="TODO (Gabe/Katie): final BOM"}
-Confirm the final BOM: the prices actually paid, shipping and tax, how many
-microphones were bought (the midpoint report mentions a spare that was
-ordered), and any other parts used in the final build (for example the cable or
-connector to the HAT, a stand or enclosure). Update the table and total.
+Update the table with the prices actually paid (with shipping and tax), the
+number of microphones bought (the midpoint mentions a spare), and any other
+parts in the final build, such as the HAT cable, a stand, or an enclosure.
 :::
 
 ## Source Code
@@ -149,16 +143,10 @@ things.
 : Repository layout
 
 ::: {.callout-warning title="TODO (Gabe/Katie): merge branches and update links"}
-The final code is on separate branches right now: the latest MCU firmware
-(the safety-net reset, the 1216 × 824 spectrogram and the clock fix) is on
-`fix-sweep-hang`, which is not pushed yet and builds on `mcu-display`, and the
-final FFT (`fft.sv` with `parity_steer.sv`) is on `fpga-simplified-final`,
-with the UART copy removed on `fpga-spi-only`. Merge them into `main` (with
-`parity_steer.sv` in the `.rdf` and the `.pdc` using P21, P10 and P25), then:
-
-- change every `mcu-display` link on the [MCU Design](mcu-design.qmd) page to
-  `main`,
-- check that the root README's folder table matches the final layout (it
-  still says `fpga/Lattice` and `mcu/Segger`) and that `fpga/README.md` and
-  `mcu/README.md` are current.
+Merge `fix-sweep-hang` (latest MCU firmware, builds on `mcu-display`, not yet
+pushed), `fpga-simplified-final` (final FFT with `parity_steer.sv` in the
+`.rdf`, `.pdc` on P21, P10, P25) and `fpga-spi-only` (UART removed) into
+`main`. Then change the `mcu-display` links on [MCU Design](mcu-design.qmd) to
+`main` and update the READMEs (the root one still says `fpga/Lattice` and
+`mcu/Segger`).
 :::
