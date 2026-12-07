@@ -74,6 +74,9 @@ static void spi_init(void) {
     digitalWrite(EPD_RST, 1);
     pinMode(EPD_RST, GPIO_OUTPUT);
     pinMode(EPD_HRDY, GPIO_INPUT);
+    // pull-down so HRDY reads "not ready" if the HAT is unplugged; the waits
+    // then time out instead of reading a floating pin
+    pinResistor(EPD_HRDY, GPIO_PULL_DOWN);
 
     // master, mode 0, MSB first, software NSS held high, 16-bit words
     SPI1->CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI | ((uint32_t)EPD_SPI_BR << SPI_CR1_BR_Pos);
