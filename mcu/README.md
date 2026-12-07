@@ -19,7 +19,7 @@ The MCU receives the FFT frames from the FPGA on SPI3 and draws them on the Wave
 | `src/it8951.c` | IT8951 driver over SPI1, with DMA1 channel 3 for the image data. Draws the next band while DMA sends the current one. |
 | `src/timing.c` | Microsecond clock from TIM2, and `delay_ms`. |
 | `src/font5x7.h` | 5 x 7 font for the labels. |
-| `lib/` | E155 lab libraries (GPIO, RCC, FLASH) from lab 7, with the PLL setup fixed and `pinResistor` added. |
+| `lib/` | E155 lab libraries (GPIO, RCC, FLASH) from lab 6, with the PLL setup fixed and `pinResistor` added. |
 | `segger/avipe_display.emProject` | SEGGER Embedded Studio project. |
 | `test/` | PC previews (`render_host.c` for the spectrum plot, `spectro_host.c` for the spectrogram, `frame_from_capture.py`), and `make_image.py` for `SHOW_IMAGE`. |
 

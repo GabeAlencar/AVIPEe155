@@ -90,7 +90,10 @@ static void spi_init(void) {
     DMA1_Channel3->CCR  = DMA_CCR_DIR | DMA_CCR_MINC | DMA_CCR_PSIZE_0 | DMA_CCR_MSIZE_0;
 }
 
+// After one timeout the rest of the call skips its waits, so a stuck
+// controller fails the call in about 3 s instead of 3 s per transaction.
 static void wait_ready(void) {
+    if (timed_out) return;
     uint32_t start = micros();
     while (!digitalRead(EPD_HRDY))
         if (micros() - start > HRDY_TIMEOUT_US) { timed_out = 1; return; }
@@ -192,7 +195,7 @@ int it8951_busy(void) {
 
 static void wait_display_done(void) {
     uint32_t start = micros();
-    while (it8951_busy())
+    while (!timed_out && it8951_busy())
         if (micros() - start > HRDY_TIMEOUT_US) { timed_out = 1; return; }
 }
 
