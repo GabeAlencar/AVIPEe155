@@ -39,7 +39,10 @@ static void run_spectrogram(void) {
     if (!it8951_draw(plot_render_spectro_bg_band, EPD_MODE_GC16)) restart("background");
     fpga_link_start_async(spectrogram_push);
 
-    uint32_t drawn = 0, strips = 0, t_log = micros();
+    // the title row with the peak label, as a panel area
+    const int top_y = ROTATE_180 ? IMG_H - SG_TOP_Y1 : SG_TOP_Y0;
+
+    uint32_t drawn = 0, strips = 0, t_log = micros(), t_peak = micros();
     uint32_t t_next = micros();
     unsigned busy_ms = 0;
     spectrogram_start_sweep(0);
@@ -53,12 +56,27 @@ static void run_spectrogram(void) {
         if (newest - drawn > SG_RING - 8) drawn = newest - (SG_RING - 8);
         if (newest == drawn) continue;
 
-        // the strip at the scan line
+        // the strip at the scan line. Once a second the peak label is redrawn
+        // too, but only after the strip has finished (updates that overlap
+        // hold each other up), and never on the step that ends a sweep.
         int x, y, w, h;
         uint32_t t = micros();
         drawn = spectrogram_plan_strip(drawn, newest, &x, &y, &w, &h);
-        if (!it8951_draw_area_flags(x, y, w, h, spectrogram_strip_band, EPD_MODE_FAST, IT8951_NO_WAIT_AFTER))
+        int label = micros() - t_peak > 1000000 && !spectrogram_sweep_done(drawn);
+        if (!it8951_draw_area_flags(x, y, w, h, spectrogram_strip_band, EPD_MODE_FAST,
+                                    label ? 0 : IT8951_NO_WAIT_AFTER))
             restart("strip");
+        if (label) {
+            int hz;
+            t_peak = micros();
+            NVIC_DisableIRQ(EXTI9_5_IRQn);              // the frame interrupt updates the peak
+            int loud = spectrogram_take_peak(&hz);
+            NVIC_EnableIRQ(EXTI9_5_IRQn);
+            plot_spectro_set_peak(loud ? hz : -1);
+            if (!it8951_draw_area_flags(0, top_y, IMG_W, SG_TOP_Y1 - SG_TOP_Y0, plot_render_spectro_bg_band,
+                                        EPD_MODE_FAST, IT8951_NO_WAIT_AFTER))
+                restart("peak label");
+        }
         if (spectrogram_sweep_done(drawn)) {
             // end of a pass: clear the whole screen, then start the next sweep
             // at 0 s with the frames that arrive after the clear

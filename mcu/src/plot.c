@@ -286,6 +286,15 @@ void plot_render_image_band(uint8_t *buf, int y0, int rows) {
 #define SG_TICK    12           // tick length outside the border
 #define SG_LABEL   6            // scale of the tick labels
 #define SG_AXIS    5            // scale of the axis titles
+#define SG_TITLE   6            // scale of the title
+#define SG_PEAK    5            // scale of the peak label
+
+static char sg_peak[TEXT_LEN] = "PEAK --";
+
+void plot_spectro_set_peak(int hz) {
+    if (hz < 0) snprintf(sg_peak, sizeof sg_peak, "PEAK --");
+    else        snprintf(sg_peak, sizeof sg_peak, "PEAK %d HZ", hz);
+}
 
 // y of frequency f (Hz) on the spectrogram, 0 Hz at the bottom
 static int sg_hz_to_y(float f) {
@@ -353,9 +362,12 @@ void plot_render_spectro_bg_band(uint8_t *buf, int y0, int rows) {
                 if (x % 12 < 4) set_px(x, y);
     }
 
-    // title, centered over the plot
+    // title over the left of the plot, peak label over the right, bottoms
+    // lined up (both inside rows SG_TOP_Y0..SG_TOP_Y1, which main.c redraws)
     const char *title = "AVIPE E155 SPECTROGRAM";
-    draw_text((SG_X0 + SG_X1) / 2 - text_width(title, 8) / 2, SG_Y0 - SG_FRAME_T - 30 - 7 * 8, 8, title);
+    const int   base  = SG_Y0 - SG_FRAME_T - 30;         // bottom of the text
+    draw_text(SG_X0 - SG_FRAME_T, base - 7 * SG_TITLE, SG_TITLE, title);
+    draw_text(SG_X1 + SG_FRAME_T - text_width(sg_peak, SG_PEAK), base - 7 * SG_PEAK, SG_PEAK, sg_peak);
 
     end_band(rows);
 }
