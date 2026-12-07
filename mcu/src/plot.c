@@ -2,7 +2,7 @@
 // Gabe Alencar gmenendezdealencar@g.hmc.edu
 // 11/19/26
 //
-// Spectrum plot drawn one band of rows at a time (see plot.h).
+// Full-screen images drawn one band of rows at a time (see plot.h).
 
 #include <stdio.h>
 #include <string.h>

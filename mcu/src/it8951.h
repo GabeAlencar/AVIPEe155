@@ -35,7 +35,8 @@ int  it8951_draw_area(int x, int y, int w, int h, band_fn draw_band, int mode);
 
 // Same with flags. NO_WAIT_BEFORE starts without waiting for running updates
 // (only for an area that does not overlap them); NO_WAIT_AFTER returns as
-// soon as the update starts. The controller refreshes separate areas at once.
+// soon as the update starts. Separate areas do not always refresh at the same
+// time: the next call may still wait until the running update ends.
 #define IT8951_NO_WAIT_BEFORE 1
 #define IT8951_NO_WAIT_AFTER  2
 int  it8951_draw_area_flags(int x, int y, int w, int h, band_fn draw_band, int mode, int flags);

@@ -13,9 +13,10 @@
 
 // ---- FPGA link: SPI3 slave, FPGA is the master (spi_frame_tx.sv) ----
 // mode 0, 16-bit words, MSB first, 3 MHz sck, cs_b low for the whole frame.
-#define FPGA_SCK    PB3     // SPI3_SCK  AF6  <- FPGA P46 (J3-12); adapter J1-16
-#define FPGA_MOSI   PB5     // SPI3_MOSI AF6  <- FPGA P45 (J3-13); adapter J1-15
-#define FPGA_CS     PA9     // GPIO input     <- FPGA P3  (J3-14), cs_b; adapter J3-11
+// The FPGA pins reach the MCU through dev board DIP switch SW7 (see README).
+#define FPGA_SCK    PB3     // SPI3_SCK  AF6  <- FPGA P21 through SW7
+#define FPGA_MOSI   PB5     // SPI3_MOSI AF6  <- FPGA P10 through SW7
+#define FPGA_CS     PA9     // GPIO input     <- FPGA P25 through SW7, cs_b (EXTI9)
 
 // ---- IT8951 e-paper controller: SPI1 master ----
 #define EPD_SCK     PA5     // SPI1_SCK  AF5  -> HAT SCLK, adapter J1-17
@@ -33,9 +34,10 @@
 // VCOM as it is; the boot log prints that value.
 #define EPD_VCOM_MV 0
 
-// IT8951 waveform modes (the same numbers for every panel: 0 INIT, 1 DU, 2 GC16).
-// DU is a fast black/white update. Every EPD_FULL_EVERY updates use GC16 to
-// clear the ghosting that DU leaves behind.
+// IT8951 waveform modes (the same numbers for every panel: 0 INIT, 1 DU, 2 GC16;
+// the A2 number depends on the LUT). EPD_MODE_FAST, the fast black/white
+// update, is A2. Full screens use GC16. The spectrum plot also uses GC16 every
+// EPD_FULL_EVERY updates to clear the ghosting that A2 leaves behind.
 #define EPD_MODE_INIT  0
 #define EPD_MODE_DU    1
 #define EPD_MODE_GC16  2
