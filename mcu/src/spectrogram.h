@@ -17,14 +17,12 @@
 // ---- layout, in drawing coordinates (before ROTATE_180) ----
 // The plot's left and right edges are multiples of 32 so strips line up with
 // the 32-pixel steps that 1-bpp partial updates need.
-#define SG_X0        160                    // plot left
-#define SG_X1        1344                   // plot right (exclusive)
-#define SG_Y0        117                    // plot top (highest frequency)
-#define SG_Y1        937                    // plot bottom (exclusive, 0 Hz)
+#define SG_X0        256                    // plot left
+#define SG_X1        1216                   // plot right (exclusive)
+#define SG_Y0        190                    // plot top (highest frequency)
+#define SG_Y1        850                    // plot bottom (exclusive, 0 Hz)
 #define SG_W         (SG_X1 - SG_X0)
 #define SG_H         (SG_Y1 - SG_Y0)
-#define SG_TITLE_Y0  16                     // rows redrawn for the peak readout
-#define SG_TITLE_Y1  112
 
 #define SWEEP_SECONDS 10
 #define FRAME_RATE    (FS_HZ / 312.0f)      // a new frame every 312 samples
@@ -66,8 +64,5 @@ int spectrogram_sweep_done(uint32_t s);
 
 // band_fn for the planned strip (panel rows, ROW stride = strip width / 8).
 void spectrogram_strip_band(uint8_t *buf, int y0, int rows);
-
-// Loudest bin since the last call, as Hz and dB; returns 0 if no frames.
-int spectrogram_take_peak(int *hz, int *db);
 
 #endif

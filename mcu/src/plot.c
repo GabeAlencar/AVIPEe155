@@ -279,21 +279,29 @@ void plot_render_image_band(uint8_t *buf, int y0, int rows) {
 }
 #endif
 
-// ---- spectrogram frame: axes, labels, and the peak readout ----
+// ---- spectrogram frame: title, axes and labels ----
 #include "spectrogram.h"
 
-static char sg_peak[TEXT_LEN] = "";
 #define SG_FRAME_T 6
-
-
-
-void plot_spectro_set_peak(int hz, int db) {
-    snprintf(sg_peak, sizeof sg_peak, "%d HZ  %d DB", hz, db);
-}
+#define SG_TICK    12           // tick length outside the border
+#define SG_LABEL   6            // scale of the tick labels
+#define SG_AXIS    5            // scale of the axis titles
 
 // y of frequency f (Hz) on the spectrogram, 0 Hz at the bottom
 static int sg_hz_to_y(float f) {
     return SG_Y1 - 1 - (int)(f / (FS_HZ / 2.0f) * SG_H + 0.5f);
+}
+
+// Text turned 90 degrees to read bottom to top, for the y-axis title.
+// (x, y) is the bottom left corner of the turned text.
+static void draw_text_up(int x, int y, int scale, const char *s) {
+    for (; *s; s++, y -= 6 * scale) {
+        const uint8_t *g = font_glyph(*s);
+        for (int c = 0; c < 5; c++)
+            for (int r = 0; r < 7; r++)
+                if (g[c] & (1 << r))
+                    fill_rect(x + r * scale, y - (c + 1) * scale, scale, scale);
+    }
 }
 
 void plot_render_spectro_bg_band(uint8_t *buf, int y0, int rows) {
@@ -306,27 +314,29 @@ void plot_render_spectro_bg_band(uint8_t *buf, int y0, int rows) {
     fill_rect(SG_X0 - SG_FRAME_T, SG_Y0, SG_FRAME_T, SG_H);
     fill_rect(SG_X1, SG_Y0, SG_FRAME_T, SG_H);
 
-    // frequency axis: a tick and label every 1 kHz
+    // y axis (frequency): a tick and label every 1 kHz, and the axis title
+    // turned to read bottom to top, centered on the plot
+    const int label_r = SG_X0 - SG_FRAME_T - SG_TICK - 14;    // right edge of the labels
     for (int khz = 0; khz * 1000 <= FS_HZ / 2; khz++) {
         int y = sg_hz_to_y(khz * 1000.0f);
-        fill_rect(SG_X0 - SG_FRAME_T - 12, y - 1, 12, 3);
-        if (khz == 0) snprintf(s, sizeof s, "0");
-        else          snprintf(s, sizeof s, "%dK", khz);
-        draw_text(SG_X0 - SG_FRAME_T - 26 - text_width(s, 6), y - 14, 6, s);
+        fill_rect(SG_X0 - SG_FRAME_T - SG_TICK, y - 1, SG_TICK, 3);
+        snprintf(s, sizeof s, "%d", khz);
+        draw_text(label_r - text_width(s, SG_LABEL), y - 7 * SG_LABEL / 2, SG_LABEL, s);
     }
-    draw_text(SG_X0 - SG_FRAME_T - 26 - text_width("HZ", 6), SG_Y0 + 4, 6, "HZ");
+    const char *ytitle = "FREQUENCY (KHZ)";
+    int ytitle_x = label_r - text_width("0", SG_LABEL) - 30 - 7 * SG_AXIS;
+    draw_text_up(ytitle_x, (SG_Y0 + SG_Y1) / 2 + text_width(ytitle, SG_AXIS) / 2, SG_AXIS, ytitle);
 
-    // time axis: one sweep is SWEEP_SECONDS
+    // x axis (time): one sweep is SWEEP_SECONDS
     for (int t = 0; t <= SWEEP_SECONDS; t++) {
         int x = SG_X0 + t * SG_W / SWEEP_SECONDS;
         if (x >= SG_X1) x = SG_X1 - 1;
-        fill_rect(x - 1, SG_Y1 + SG_FRAME_T, 3, 12);
+        fill_rect(x - 1, SG_Y1 + SG_FRAME_T, 3, SG_TICK);
         snprintf(s, sizeof s, "%d", t);
-        int lx = x - text_width(s, 6) / 2;
-        if (lx + text_width(s, 6) > IMG_W - 4) lx = IMG_W - 4 - text_width(s, 6);   // keep "10" on screen
-        draw_text(lx, SG_Y1 + 24, 6, s);
+        draw_text(x - text_width(s, SG_LABEL) / 2, SG_Y1 + 24, SG_LABEL, s);
     }
-    draw_text((SG_X0 + SG_X1) / 2 - text_width("SECONDS", 5) / 2, SG_Y1 + 80, 5, "SECONDS");
+    const char *xtitle = "TIME (S)";
+    draw_text((SG_X0 + SG_X1) / 2 - text_width(xtitle, SG_AXIS) / 2, SG_Y1 + 84, SG_AXIS, xtitle);
 
     // dashed kHz lines inside the plot, the same rows spectrogram.c draws them on
     for (int y = band_y0; y < band_y1; y++) {
@@ -343,13 +353,9 @@ void plot_render_spectro_bg_band(uint8_t *buf, int y0, int rows) {
                 if (x % 12 < 4) set_px(x, y);
     }
 
-    // title and peak readout
-    // title lines up with the left edge of the frequency labels, the peak
-    // readout with the right edge of the last time label
-    int left  = SG_X0 - SG_FRAME_T - 26 - text_width("7K", 6);
-    int right = SG_X1 + text_width("10", 6) / 2;
-    draw_text(left, 20, 9, "SPECTROGRAM");
-    draw_text(right - text_width(sg_peak, 7), 26, 7, sg_peak);
+    // title, centered over the plot
+    draw_text((SG_X0 + SG_X1) / 2 - text_width("SPECTROGRAM", 9) / 2, SG_Y0 - SG_FRAME_T - 40 - 7 * 9,
+              9, "SPECTROGRAM");
 
     end_band(rows);
 }

@@ -43,7 +43,7 @@ Set the HAT's interface switch to SPI. The FPGA's `fft_busy` and UART pins are n
 
 `SPECTROGRAM` in `config.h` picks the screen:
 
-- 1: a sweeping spectrogram (`spectrogram.c`). Time runs left to right over `SWEEP_SECONDS` (10 s), frequency bottom to top, loudness as dithered black. Frames are received in the background (cs_b interrupt + DMA), and every `SG_STEP_US` (0.2 s) only the strip at the scan line is redrawn with the fast A2 waveform. The peak readout in the title refreshes once a second alongside it, and the whole screen gets a GC16 clear after each pass.
+- 1: a sweeping spectrogram (`spectrogram.c`). Time runs left to right over `SWEEP_SECONDS` (10 s), frequency bottom to top, loudness as dithered black. Frames are received in the background (cs_b interrupt + DMA), and every `SG_STEP_US` (0.2 s) only the strip at the scan line is redrawn with the fast A2 waveform. The plot has a frequency axis in kHz and a time axis in seconds, and the whole screen gets a GC16 clear after each pass.
 - 0: the `fft_live.py` style dB vs frequency plot of the newest frame (`plot.c`).
 
 `SHOW_IMAGE` shows a picture made with `test/make_image.py` (the generated `image_data.h` is gitignored), and `TEST_SCREEN_ONLY` shows the bring-up test screen.

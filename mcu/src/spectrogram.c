@@ -20,7 +20,6 @@ typedef struct {
 
 static column_t          ring[SG_RING];
 static volatile uint32_t count;
-static volatile int      peak_bin, peak_lvl = -1;
 
 static uint32_t          sweep_base;     // frame before the first one of this sweep
 
@@ -47,7 +46,6 @@ void spectrogram_push(const uint16_t *words) {
     uint32_t s = count + 1;
     column_t *col = &ring[s % SG_RING];
     const int16_t *x = (const int16_t *)&words[2];
-    int best = -1, best_k = 1;
     for (int k = 0; k < BINS; k++) {
         float re = x[2 * k], im = x[2 * k + 1];
         float p = re * re + im * im;
@@ -55,24 +53,13 @@ void spectrogram_push(const uint16_t *words) {
         float t = (db - SG_DB_MIN) * (255.0f / (SG_DB_MAX - SG_DB_MIN));
         int lvl = t < 0 ? 0 : t > 255 ? 255 : (int)t;
         col->lvl[k] = (uint8_t)lvl;
-        if (k > 0 && lvl > best) { best = lvl; best_k = k; }
     }
     col->seq = s;
-    if (best > peak_lvl) { peak_lvl = best; peak_bin = best_k; }
     count = s;
 }
 
 uint32_t spectrogram_count(void) {
     return count;
-}
-
-int spectrogram_take_peak(int *hz, int *db) {
-    int lvl = peak_lvl, bin = peak_bin;
-    peak_lvl = -1;
-    if (lvl < 0) return 0;
-    *hz = (int)(bin * FS_HZ / FFT_N + 0.5f);
-    *db = (int)(SG_DB_MIN + lvl * (SG_DB_MAX - SG_DB_MIN) / 255.0f - 0.5f);
-    return 1;
 }
 
 // ---- the planned strip ----

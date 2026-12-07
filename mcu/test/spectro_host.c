@@ -35,7 +35,6 @@ static void blit(int x, int y, int w, int h, band_fn fn) {
 
 int main(void) {
     static uint16_t words[FRAME_WORDS];
-    plot_spectro_set_peak(0, 0);
     blit(0, 0, IMG_W, IMG_H, plot_render_spectro_bg_band);
 
     uint32_t drawn = 0;
@@ -54,11 +53,6 @@ int main(void) {
             }
         }
     }
-    int hz, db;
-    if (spectrogram_take_peak(&hz, &db)) plot_spectro_set_peak(hz, db);
-    // redraw only the title rows, as main.c does
-    int ty = ROTATE_180 ? IMG_H - SG_TITLE_Y1 : SG_TITLE_Y0;
-    blit(0, ty, IMG_W, SG_TITLE_Y1 - SG_TITLE_Y0, plot_render_spectro_bg_band);
     fprintf(stderr, "%d frames, sweep %d frames\n", n, SWEEP_FRAMES);
 
     printf("P5\n%d %d\n255\n", IMG_W, IMG_H);

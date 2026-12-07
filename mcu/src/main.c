@@ -26,19 +26,10 @@ static spectrum_t spec;
 // Sweeping spectrogram: frames arrive in the background, and each pass of the
 // loop draws the strip for the frames that came in since the last one.
 static void run_spectrogram(void) {
-    // title rows, as a panel area
-#if ROTATE_180
-    const int title_y = IMG_H - SG_TITLE_Y1;
-#else
-    const int title_y = SG_TITLE_Y0;
-#endif
-    const int title_h = SG_TITLE_Y1 - SG_TITLE_Y0;
-
-    plot_spectro_set_peak(0, 0);
     it8951_draw(plot_render_spectro_bg_band, EPD_MODE_GC16);
     fpga_link_start_async(spectrogram_push);
 
-    uint32_t drawn = 0, strips = 0, t_title = micros(), t_log = micros();
+    uint32_t drawn = 0, strips = 0, t_log = micros();
     uint32_t t_next = micros();
     unsigned busy_ms = 0;
     spectrogram_start_sweep(0);
@@ -52,19 +43,11 @@ static void run_spectrogram(void) {
         if (newest - drawn > SG_RING - 8) drawn = newest - (SG_RING - 8);
         if (newest == drawn) continue;
 
-        // the strip at the scan line, and once a second the peak readout in the
-        // title at the same time (separate areas refresh together, so the scan
-        // does not stall)
-        int x, y, w, h, hz, db;
+        // the strip at the scan line
+        int x, y, w, h;
         uint32_t t = micros();
         drawn = spectrogram_plan_strip(drawn, newest, &x, &y, &w, &h);
         it8951_draw_area_flags(x, y, w, h, spectrogram_strip_band, EPD_MODE_FAST, IT8951_NO_WAIT_AFTER);
-        if (micros() - t_title > 1000000 && spectrogram_take_peak(&hz, &db)) {
-            t_title = micros();
-            plot_spectro_set_peak(hz, db);
-            it8951_draw_area_flags(0, title_y, IMG_W, title_h, plot_render_spectro_bg_band,
-                                   EPD_MODE_FAST, IT8951_NO_WAIT_BEFORE | IT8951_NO_WAIT_AFTER);
-        }
         if (spectrogram_sweep_done(drawn)) {
             // end of a pass: clear the whole screen, then start the next sweep
             // at 0 s with the frames that arrive after the clear
