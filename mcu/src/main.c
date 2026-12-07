@@ -60,12 +60,8 @@ static void run_spectrogram(void) {
         if (!it8951_draw_area_flags(x, y, w, h, spectrogram_strip_band, EPD_MODE_FAST, IT8951_NO_WAIT_AFTER))
             restart("strip");
         if (spectrogram_sweep_done(drawn)) {
-            // end of a pass: restart the controller, clear the whole screen,
-            // then start the next sweep at 0 s with the frames that arrive
-            // after the clear. The restart is the same as pressing reset: it
-            // brings the panel back if an update ever froze without a timeout.
-            it8951_info_t info;
-            if (!it8951_reset(&info)) restart("sweep reset");
+            // end of a pass: clear the whole screen, then start the next sweep
+            // at 0 s with the frames that arrive after the clear
             if (!it8951_draw(plot_render_spectro_bg_band, EPD_MODE_GC16)) restart("sweep clear");
             drawn = spectrogram_count();
             spectrogram_start_sweep(drawn);
