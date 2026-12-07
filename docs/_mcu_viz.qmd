@@ -1,0 +1,304 @@
+```{=html}
+<div class="mvz" id="mvz">
+<style>
+.mvz { border: 1px solid #dee2e6; border-radius: 10px; padding: 8px 10px 4px; margin: .5rem 0 1.5rem; background: #fff; }
+.mvz svg { width: 100%; height: auto; display: block; font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+.mvz .node rect { fill: #f4f6f8; stroke: #c9d0d8; stroke-width: 1.5; transition: fill .2s, stroke .2s; }
+.mvz .node text { font-size: 11px; fill: #46535f; text-anchor: middle; }
+.mvz .node text.h { font-weight: 700; fill: #2b3640; }
+.mvz .node.on rect { fill: #dce8fb; stroke: #2f6fdb; stroke-width: 2.5; }
+.mvz .node.bad rect { fill: #fbe3dc; stroke: #c0462b; }
+.mvz .arw { stroke: #9aa5b1; stroke-width: 1.5; fill: none; marker-end: url(#mvz-ah); }
+.mvz .lane { font-size: 12px; fill: #6b7783; font-weight: 600; }
+.mvz .note { font-size: 11px; fill: #6b7783; }
+.mvz .lbl { font-size: 12px; fill: #46535f; }
+.mvz .ttl { font-size: 13px; fill: #2b3640; font-weight: 600; }
+.mvz .view { transition: opacity .3s; opacity: 0; }
+.mvz .view.on { opacity: 1; }
+.mvz .wc { transition: fill .12s, stroke .2s; }
+.mvz .fly { transition: transform .5s cubic-bezier(.4,0,.2,1), opacity .3s; transform-box: view-box; transform-origin: 0 0; }
+.mvz .snap { transition: none !important; }
+.mvz image { image-rendering: pixelated; image-rendering: crisp-edges; }
+</style>
+<svg viewBox="0 0 960 500" role="img" aria-label="Animation of the MCU code flow, left to right. In the cs_b interrupt every 20 ms: SPI3 and DMA2 receive 514 words, the EXTI9 handler checks that the DMA finished and word 0 is A55A, spectrogram_push turns each bin into power, then dB, then a level from 0 to 255, and stores the column in a ring of 128 frames. In the main loop every 0.2 s: plan a strip for the new frames in 32-pixel steps, render it 16 rows at a time with a 4 by 4 Bayer dither to 1 bit per pixel, send it to the IT8951 over SPI1 and DMA1 and start an A2 update; at the end of each 10 s sweep a GC16 refresh clears the screen. A small e-paper screen on the right fills in as the sweep moves.">
+  <defs><marker id="mvz-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#9aa5b1"/></marker></defs>
+  <g class="flow"></g>
+  <line x1="12" y1="140" x2="948" y2="140" stroke="#e3e7eb"/>
+  <g class="views"></g>
+  <g class="ring"></g>
+  <g class="disp"></g>
+</svg>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('mvz'), NS = 'http://www.w3.org/2000/svg';
+  var FLOW = root.querySelector('.flow'), VIEWS = root.querySelector('.views'), RING = root.querySelector('.ring'), DISP = root.querySelector('.disp');
+  function el(p, tag, a, txt) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; p.appendChild(e); return e; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function gray(l) { var v = Math.round(255 - l); return 'rgb(' + v + ',' + v + ',' + v + ')'; }
+
+  // ================= flow diagram, left to right =================
+  var W = 106, P = 118, NY = 46, NH = 64;
+  var spec = [
+    ['SPI3 + DMA2', '514 words in', 'while cs_b is low'],
+    ['EXTI9: cs_b ↑', 'DMA done and', 'word 0 = A55A?'],
+    ['spectrogram_push', '|X|² → dB', '→ level 0–255'],
+    ['frame ring', '128 columns', 'count++'],
+    ['0.2 s tick', 'plan the strip', 'in 32-px steps'],
+    ['render 16 rows', '4×4 Bayer dither', '→ 1 bit/pixel'],
+    ['SPI1 + DMA1', '→ IT8951', 'A2 update'],
+    ['end of 10 s?', 'GC16 clear,', 'next sweep']
+  ];
+  var nodes = spec.map(function (s, i) {
+    var g = el(FLOW, 'g', {class: 'node'}), x = 12 + i * P;
+    el(g, 'rect', {x: x, y: NY, width: W, height: NH, rx: i === 1 || i === 7 ? 14 : 6});
+    s.forEach(function (t, j) { el(g, 'text', {x: x + W / 2, y: NY + 19 + j * 16, class: j === 0 ? 'h' : ''}, t); });
+    if (i < 7) el(FLOW, 'line', {class: 'arw', x1: x + W + 1, y1: NY + NH / 2, x2: x + P - 2, y2: NY + NH / 2});
+    return g;
+  });
+  el(FLOW, 'path', {d: 'M12 38 v-6 h330 v6', stroke: '#9aa5b1', fill: 'none'});
+  el(FLOW, 'text', {class: 'lane', x: 177, y: 24, 'text-anchor': 'middle'}, 'cs_b interrupt, every 20 ms');
+  el(FLOW, 'path', {d: 'M484 38 v-6 h460 v6', stroke: '#9aa5b1', fill: 'none'});
+  el(FLOW, 'text', {class: 'lane', x: 714, y: 24, 'text-anchor': 'middle'}, 'main loop, every 0.2 s');
+  el(FLOW, 'text', {class: 'lane', x: 413, y: 24, 'text-anchor': 'middle'}, 'shared');
+  el(FLOW, 'text', {class: 'note', x: 177, y: 126, 'text-anchor': 'middle', fill: '#c0462b'}, 'no → count a bad frame;  either way, re-arm DMA');
+  el(FLOW, 'text', {class: 'note', x: 714, y: 126, 'text-anchor': 'middle'}, 'any display timeout → NVIC_SystemReset (boot redraws)');
+  function on(i) { nodes.forEach(function (n, j) { n.classList.toggle('on', j === i); n.classList.remove('bad'); }); }
+
+  // ================= synthetic frames =================
+  var NB = 32, SWEEP = 50, PER_TICK = 5;          // 32 bins stand for 256, 50 columns for 502 frames
+  function hash(a) { a = Math.sin(a * 12.9898) * 43758.5453; return a - Math.floor(a); }
+  function frameDb(f) {     // dB of each bin, -67..-24.5 maps to white..black
+    var c = 7 + 4 * Math.sin(f * 0.16) + (f % 25 > 15 ? 3 : 0), v = (f % 50) < 40, db = [];
+    for (var k = 0; k < NB; k++) {
+      var d = -84 + 14 * hash(f * 37 + k);
+      if (v) { d = Math.max(d, -24 - 9 * (k - c) * (k - c)); d = Math.max(d, -34 - 9 * (k - 2 * c) * (k - 2 * c)); }
+      if (k < 2) d = Math.max(d, -60);
+      db.push(d);
+    }
+    return db;
+  }
+  function level(d) { var t = (d + 67) * 255 / 42.5; return t < 0 ? 0 : t > 255 ? 255 : Math.floor(t); }
+
+  // ================= views (bottom left) =================
+  var VX = 20, views = {};
+  function view(name, title) { var g = el(VIEWS, 'g', {class: 'view'}); el(g, 'text', {class: 'ttl', x: VX, y: 166}, title); views[name] = g; return g; }
+  function show(name) { for (var k in views) views[k].classList.toggle('on', k === name); }
+
+  // receive: rx_buf filling
+  var vA = view('rx', 'rx_buf[514]: DMA2 copies each word from SPI3, the CPU does nothing');
+  var words = [];
+  for (var i = 0; i < 34; i++) {
+    var lab = i === 0 ? 'A55A' : i === 1 ? 'frm|sh' : (i % 2 === 0 ? 're' : 'im');
+    var x = VX + i * 13;
+    words.push(el(vA, 'rect', {class: 'wc', x: x, y: 190, width: 11, height: 40, rx: 2, fill: '#eef1f4', stroke: '#d5dbe1'}));
+    if (i < 2) el(vA, 'text', {x: x + (i ? 8 : 0), y: 246 + 12 * i, 'text-anchor': i ? 'start' : 'start', 'font-size': 9, fill: '#46535f'}, lab);
+  }
+  el(vA, 'text', {class: 'lbl', x: VX + 60, y: 250}, '…');
+  el(vA, 'text', {class: 'lbl', x: VX, y: 282}, 're, im for X[0..255]: 256 bins × 2 words (34 cells drawn)');
+  el(vA, 'text', {class: 'lbl', x: VX, y: 302}, 'mode 0, 3 MHz: 2.7 ms per frame, one every 20 ms');
+  var chk = el(vA, 'text', {class: 'view', x: VX, y: 336, 'font-size': 14, 'font-weight': 700, fill: '#2a9d5c'}, 'DMA done ✓   word 0 = A55A ✓   → good++, call spectrogram_push');
+
+  // push: power, dB, level
+  var vB = view('push', 'spectrogram_push: for each bin k');
+  var BX = VX + 24, BW = 11, pw = [], dbb = [], lv = [];
+  el(vB, 'text', {class: 'note', x: VX, y: 214}, 'p');
+  el(vB, 'text', {class: 'note', x: VX, y: 268}, 'dB');
+  el(vB, 'text', {class: 'note', x: VX, y: 342}, 'lvl');
+  for (var k = 0; k < NB; k++) {
+    pw.push(el(vB, 'rect', {x: BX + k * BW, y: 230, width: BW - 3, height: 0, fill: '#7b4fc9'}));
+    dbb.push(el(vB, 'rect', {x: BX + k * BW, y: 310, width: BW - 3, height: 0, fill: '#2f6fdb'}));
+    lv.push(el(vB, 'rect', {x: BX + k * BW, y: 330, width: BW - 3, height: 16, fill: '#fff', stroke: '#d5dbe1'}));
+  }
+  var dbTop = 310 - 60 * (67 - 24.5) / 50, dbLo = 310;      // -24.5 and -67 dB lines (60 px per 50 dB above -67)
+  el(vB, 'line', {x1: BX - 4, x2: BX + NB * BW, y1: dbTop, y2: dbTop, stroke: '#46535f', 'stroke-dasharray': '3 3'});
+  el(vB, 'text', {class: 'note', x: BX + NB * BW + 4, y: dbTop + 4}, '−24.5 dB = 255');
+  el(vB, 'text', {class: 'note', x: BX + NB * BW + 4, y: dbLo + 4}, '−67 dB = 0');
+  el(vB, 'text', {class: 'lbl', x: VX, y: 182}, 'p = re² + im²,  dB = 10·log10(p + ¼) − 84.3,  level = clamp to 0–255');
+  var kcur = el(vB, 'rect', {x: BX - 2, y: 188, width: BW + 1, height: 162, fill: 'none', stroke: '#c0662b', 'stroke-width': 1.5, rx: 2});
+
+  // plan
+  var vC = view('plan', 'spectrogram_plan_strip: which pixels change');
+  var planTxt = [el(vC, 'text', {class: 'lbl', x: VX, y: 194}, ''), el(vC, 'text', {class: 'lbl', x: VX, y: 216}, ''),
+                 el(vC, 'text', {class: 'lbl', x: VX, y: 238}, ''), el(vC, 'text', {class: 'lbl', x: VX, y: 260}, '')];
+  el(vC, 'text', {class: 'note', x: VX, y: 300}, 'A partial update must start and end on 32-pixel steps, so the strip');
+  el(vC, 'text', {class: 'note', x: VX, y: 316}, 'is rounded out and also redraws the scan line and clears a gap ahead.');
+
+  // dither
+  var vD = view('dither', 'spectrogram_strip_band: 16 rows at a time, 1 bit per pixel');
+  var bay = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
+    el(vD, 'rect', {x: VX + c * 34, y: 186 + r * 26, width: 32, height: 24, fill: '#f4f6f8', stroke: '#c9d0d8'});
+    el(vD, 'text', {x: VX + c * 34 + 16, y: 186 + r * 26 + 16, 'font-size': 11, 'text-anchor': 'middle', fill: '#46535f'}, String(bay[r][c] * 16 + 8));
+  }
+  el(vD, 'text', {class: 'lbl', x: VX + 150, y: 200}, 'black if level > threshold at (x, y)');
+  el(vD, 'text', {class: 'lbl', x: VX + 150, y: 220}, 'levels 64, 128, 192 become:');
+  [64, 128, 192].forEach(function (L, j) {
+    for (var yy = 0; yy < 8; yy++) for (var xx = 0; xx < 8; xx++)
+      if (L > bay[yy & 3][xx & 3] * 16 + 8) el(vD, 'rect', {x: VX + 150 + j * 60 + xx * 5, y: 232 + yy * 5, width: 5, height: 5, fill: '#000'});
+    el(vD, 'rect', {x: VX + 150 + j * 60, y: 232, width: 40, height: 40, fill: 'none', stroke: '#c9d0d8'});
+  });
+  el(vD, 'text', {class: 'note', x: VX, y: 310}, 'plus the scan line, and a dashed line every 1 kHz.');
+  el(vD, 'text', {class: 'note', x: VX, y: 326}, 'Each 16-row band is filled, then sent before the next one.');
+
+  // send
+  var vE = view('send', 'it8951_draw_area: send the strip, then update it');
+  ['each band: SPI1 at 5 MHz, DMA1 channel 3,', 'into the IT8951 image buffer (wait on HRDY)', 'then one A2 update of the strip area:',
+   'black/white only, about 0.2 s, no flash.', 'The loop does not wait for it to finish.'].forEach(function (t, j) {
+    el(vE, 'text', {class: 'lbl', x: VX, y: 196 + j * 22}, t);
+  });
+
+  // sweep end
+  var vF = view('gc16', 'end of the 10 s sweep (502 frames)');
+  ['GC16 update of the whole screen, about 1.2 s.', 'It flashes black, then redraws the axes,', 'which clears the A2 ghosting.',
+   'Frames keep landing in the ring meanwhile;', 'the next sweep starts with the newest.'].forEach(function (t, j) {
+    el(vF, 'text', {class: 'lbl', x: VX, y: 196 + j * 22}, t);
+  });
+
+  // ================= frame ring (bottom left) =================
+  var RX = 20, RY = 410, NS_ = 16, SW = 26, SH = 48;
+  el(RING, 'text', {class: 'ttl', x: RX, y: RY - 24}, 'frame ring (16 slots drawn for 128): the interrupt writes, the main loop reads');
+  var rc = document.createElement('canvas'); rc.width = NS_; rc.height = NB;
+  var rctx = rc.getContext('2d'); rctx.fillStyle = '#fff'; rctx.fillRect(0, 0, NS_, NB);
+  var rimg = el(RING, 'image', {x: RX, y: RY, width: NS_ * SW, height: SH, preserveAspectRatio: 'none'});
+  var slots = [];
+  for (var s = 0; s < NS_; s++) slots.push(el(RING, 'rect', {class: 'wc', x: RX + s * SW, y: RY, width: SW, height: SH, fill: 'none', stroke: '#c9d0d8'}));
+  var wptr = el(RING, 'text', {class: 'note', x: RX + SW / 2, y: RY + SH + 14, 'text-anchor': 'middle', fill: '#7b4fc9'}, '▲ write');
+  var rptr = el(RING, 'text', {class: 'note', x: RX + SW / 2, y: RY - 2, 'text-anchor': 'middle', fill: '#2f6fdb'}, 'read ▼');
+  function ringPut(f, lvls) {
+    var s = f % NS_;
+    for (var k = 0; k < NB; k++) { rctx.fillStyle = gray(lvls[k]); rctx.fillRect(s, NB - 1 - k, 1, 1); }
+    rimg.setAttribute('href', rc.toDataURL());
+    slots[s].setAttribute('stroke', '#c9d0d8'); slots[s].setAttribute('stroke-width', 1);
+    wptr.setAttribute('x', RX + s * SW + SW / 2);
+  }
+  function ringRead(f) {
+    var s = f % NS_;
+    slots[s].setAttribute('stroke', '#2f6fdb'); slots[s].setAttribute('stroke-width', 2);
+    rptr.setAttribute('x', RX + s * SW + SW / 2);
+  }
+
+  // ================= mini e-paper (right) =================
+  var DX = 520, DY = 170, SC = 2, PWID = SWEEP * 4, PHT = NB * 4;      // 200 x 128 panel pixels, drawn 2x
+  el(DISP, 'text', {class: 'ttl', x: DX, y: 160}, 'e-paper (plot area, 1 bit per pixel)');
+  var cv = document.createElement('canvas'); cv.width = PWID; cv.height = PHT;
+  var ctx = cv.getContext('2d');
+  var img = el(DISP, 'image', {x: DX, y: DY, width: PWID * SC, height: PHT * SC, preserveAspectRatio: 'none'});
+  el(DISP, 'rect', {x: DX - 1, y: DY - 1, width: PWID * SC + 2, height: PHT * SC + 2, fill: 'none', stroke: '#2b3640', 'stroke-width': 2});
+  el(DISP, 'text', {class: 'note', x: DX, y: DY + PHT * SC + 16}, '0 s');
+  el(DISP, 'text', {class: 'note', x: DX + PWID * SC, y: DY + PHT * SC + 16, 'text-anchor': 'end'}, '10 s');
+  el(DISP, 'text', {class: 'note', x: DX - 6, y: DY + PHT * SC, 'text-anchor': 'end'}, '0');
+  el(DISP, 'text', {class: 'note', x: DX - 6, y: DY + 10, 'text-anchor': 'end'}, '7.8k');
+  el(DISP, 'text', {class: 'note', x: DX + PWID, y: DY + PHT * SC + 32, 'text-anchor': 'middle'}, '50 columns drawn for 502 frames, 32 rows of bins for 256');
+  var outline = el(DISP, 'rect', {x: 0, y: DY, width: 0, height: PHT * SC, fill: 'none', stroke: '#2f6fdb', 'stroke-width': 2, 'stroke-dasharray': '5 3', opacity: 0});
+  var band = el(DISP, 'rect', {x: 0, y: DY, width: 0, height: 0, fill: '#2f6fdb', opacity: 0});
+  var cols = [];                          // level columns stored for this sweep, by sweep column
+  function px(x, y) {                     // ink for panel pixel (x, y) from the stored columns
+    var fb = PHT - 1 - y, bin = 1 + Math.floor(fb * (NB - 1) / PHT);
+    var c = x >> 2, col = cols[c];
+    var g = fb > 0 && Math.floor((1 + Math.floor(fb * (NB - 1) / PHT)) * 7834 / NB / 1000) !== Math.floor((1 + Math.floor((fb - 1) * (NB - 1) / PHT)) * 7834 / NB / 1000);
+    if (g && x % 12 < 4) return 1;
+    return col ? (col[bin] > bay[Math.floor(y * 2 / 3) & 3][Math.floor(x * 2 / 3) & 3] * 16 + 8 ? 1 : 0) : 0;
+  }
+  function paint(x0, x1, barx) {
+    var im = ctx.getImageData(x0, 0, x1 - x0, PHT);
+    for (var y = 0; y < PHT; y++) for (var x = x0; x < x1; x++) {
+      var ink = (x >= barx && x < barx + 2) ? 1 : px(x, y), o = 4 * (y * (x1 - x0) + x - x0);
+      im.data[o] = im.data[o + 1] = im.data[o + 2] = ink ? 0 : 255; im.data[o + 3] = 255;
+    }
+    ctx.putImageData(im, x0, 0); img.setAttribute('href', cv.toDataURL());
+  }
+  function clearDisp(black) {
+    if (black) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, PWID, PHT); img.setAttribute('href', cv.toDataURL()); return; }
+    cols = []; paint(0, PWID, -10);
+  }
+
+  // ================= the loop =================
+  var f = 0;                             // frames received
+  async function frame(slow) {
+    var lv_ = frameDb(f).map(level), db = frameDb(f);
+    if (slow) {
+      show('rx'); on(0); chk.classList.remove('on');
+      words.forEach(function (w) { w.setAttribute('fill', '#eef1f4'); w.setAttribute('stroke', '#d5dbe1'); });
+      for (var i = 0; i < words.length; i++) { words[i].setAttribute('fill', i === 0 ? '#2a9d5c' : i === 1 ? '#9aa5b1' : (i % 2 ? '#a8c3ef' : '#2f6fdb')); await wait(35); }
+      on(1); words[0].setAttribute('stroke', '#2a9d5c'); chk.classList.add('on');
+      await wait(1500);
+      show('push'); on(2);
+      lv.forEach(function (r) { r.setAttribute('fill', '#fff'); }); pw.forEach(function (r) { r.setAttribute('height', 0); }); dbb.forEach(function (r) { r.setAttribute('height', 0); });
+      kcur.style.opacity = 1;
+      for (var k = 0; k < NB; k++) {
+        kcur.setAttribute('x', BX + k * BW - 2);
+        setBin(k, db[k], lv_[k]);
+        await wait(70);
+      }
+      kcur.style.opacity = 0;
+      await wait(500);
+      on(3); ringPut(f, lv_); await wait(700);
+    } else {
+      on(0); await wait(70); on(1); await wait(70); on(2);
+      for (var k2 = 0; k2 < NB; k2++) setBin(k2, db[k2], lv_[k2]);
+      await wait(90); on(3); ringPut(f, lv_); await wait(90);
+    }
+    f++;
+    return lv_;
+  }
+  function setBin(k, d, l) {
+    var p = Math.pow(10, (d + 84.3) / 10), ph = Math.min(40, 40 * p / 3e6);
+    pw[k].setAttribute('y', 230 - ph); pw[k].setAttribute('height', ph);
+    var dh = Math.max(0, Math.min(70, 60 * (d + 67) / 50 + 4));
+    dbb[k].setAttribute('y', 310 - dh); dbb[k].setAttribute('height', dh);
+    lv[k].setAttribute('fill', gray(l));
+  }
+
+  async function tick(slow, first, lvls) {
+    var c0 = first, c1 = first + lvls.length - 1;            // sweep columns of the new frames
+    on(4); if (slow) show('plan');
+    for (var j = 0; j < lvls.length; j++) { cols[c0 + j] = lvls[j]; ringRead(f - lvls.length + j); }
+    var xa = c0 * 4, xb = (c1 + 1) * 4, sx0 = Math.floor(xa / 8) * 8, sx1 = Math.min(PWID, Math.ceil((xb + 6) / 8) * 8);
+    planTxt[0].textContent = 'new frames ' + (f - lvls.length + 1) + '–' + f + ' → sweep columns ' + c0 + '–' + c1;
+    planTxt[1].textContent = 'their pixels: x ' + xa + '–' + xb + ', scan line at ' + xb + ', clear to ' + (xb + 6);
+    planTxt[2].textContent = 'rounded out to 32-px steps: x ' + sx0 + '–' + sx1;
+    planTxt[3].textContent = '(x in mini-panel pixels)';
+    outline.setAttribute('x', DX + sx0 * SC); outline.setAttribute('width', (sx1 - sx0) * SC); outline.setAttribute('opacity', 1);
+    await wait(slow ? 2600 : 120);
+    on(5); if (slow) show('dither');
+    band.setAttribute('x', DX + sx0 * SC); band.setAttribute('width', (sx1 - sx0) * SC); band.setAttribute('height', PHT * SC / 4);
+    for (var b = 0; b < 4; b++) { band.setAttribute('y', DY + b * PHT * SC / 4); band.setAttribute('opacity', .25); await wait(slow ? 650 : 60); }
+    band.setAttribute('opacity', 0);
+    on(6); if (slow) show('send');
+    await wait(slow ? 1400 : 80);
+    paint(sx0, sx1, xb);
+    outline.setAttribute('opacity', 0);
+    await wait(slow ? 1400 : 100);
+    on(7);
+    await wait(slow ? 500 : 60);
+    return c1 + 1 >= SWEEP;
+  }
+
+  async function sweep() {
+    clearDisp(false);
+    var col = 0, firstTick = true;
+    while (col < SWEEP) {
+      var lv_ = [];
+      for (var j = 0; j < PER_TICK; j++) lv_.push(await frame(firstTick && j === 0));
+      if (!firstTick) show('push');
+      var done = await tick(firstTick, col, lv_);
+      col += PER_TICK; firstTick = false;
+      if (done) break;
+    }
+    show('gc16'); on(7);
+    await wait(1200);
+    clearDisp(true); await wait(500);
+    clearDisp(false); await wait(1600);
+  }
+
+  clearDisp(false);
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (var c = 0; c < SWEEP; c++) cols[c] = frameDb(c).map(level);
+    paint(0, PWID, PWID - 2); show('push');
+    return;
+  }
+  (async function () { while (true) await sweep(); })();
+})();
+</script>
+```

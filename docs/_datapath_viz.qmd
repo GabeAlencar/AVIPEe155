@@ -22,7 +22,7 @@
 .avz .wd { transition: fill .15s; }
 .avz .wd.sent { fill: #2a9d5c; }
 </style>
-<svg viewBox="0 0 960 470" role="img" aria-label="Animation of the FPGA signal chain. Each 64-bit I2S frame from the microphone carries one 18-bit sample. Three samples add into a 20-bit sum, the running average is subtracted and the result is clamped to a 16-bit PCM sample, which goes into a ring buffer of the newest 512 samples. Every 312 samples the 512 samples are copied into two RAM banks at bit-reversed addresses, the FFT runs 9 stages of 256 butterflies, halving each stage, and the first 256 bins X[0] to X[255] go out to the MCU as a 514-word SPI frame, with a copy on the UART.">
+<svg viewBox="0 0 960 470" role="img" aria-label="Animation of the FPGA signal chain. Each 64-bit I2S frame from the microphone carries one 18-bit sample. Three samples add into a 20-bit sum, the running average is subtracted and the result is clamped to a 16-bit PCM sample, which goes into a ring buffer of the newest 512 samples. Every 312 samples the 512 samples go through the FFT, and the first 256 bins X[0] to X[255] go out to the MCU as a 514-word SPI frame, with a copy on the UART.">
   <g class="row1"></g>
   <line x1="12" y1="232" x2="948" y2="232" stroke="#e3e7eb"/>
   <g class="row2"></g>
@@ -81,43 +81,19 @@
   el(R1, 'text', {class: 'lbl', x: 790, y: 218}, 'new frame every 312 (keeps 200) ≈ 20 ms');
 
   // ================= row 2: FFT and output =================
-  el(R2, 'text', {class: 'ttl', x: 20, y: 254}, 'fft_controller → fft (parity_steer, fft_agu, fft_butterfly) → spi_frame_tx, uart_frame_tx');
-  // RAM: 32 cells stand for 512 addresses; an address lives in bank (^adr)
-  var NC = 32, cells = [];
-  function bitrev(v) { var r = 0; for (var k = 0; k < 5; k++) { r = (r << 1) | (v & 1); v >>= 1; } return r; }
-  function parity(v) { var p = 0; while (v) { p ^= v & 1; v >>= 1; } return p; }
-  el(R2, 'text', {class: 'note', x: 20, y: 286}, 'bank 0');
-  el(R2, 'text', {class: 'note', x: 20, y: 314}, 'bank 1');
-  for (var a = 0; a < NC; a++) {
-    var p = parity(a);
-    cells[a] = el(R2, 'rect', {class: 'cell', x: 66 + (a >> 1) * 15, y: 274 + p * 28, width: 13, height: 16, rx: 2, fill: '#eef1f4', stroke: '#d5dbe1'});
-  }
-  el(R2, 'text', {class: 'lbl', x: 186, y: 344}, 'load 512 samples as {pcm, 0},');
-  el(R2, 'text', {class: 'lbl', x: 186, y: 362}, 'bit-reversed address; bank = parity');
+  el(R2, 'text', {class: 'ttl', x: 20, y: 254}, 'fft_controller → fft → spi_frame_tx, uart_frame_tx');
+  // the FFT, as one block
+  var FX = 250, FY = 272, FW = 300, FH = 70;
+  var fbox = el(R2, 'rect', {x: FX, y: FY, width: FW, height: FH, rx: 8, fill: '#f4f6f8', stroke: '#c9d0d8', 'stroke-width': 1.5});
+  var fprog = el(R2, 'rect', {x: FX + 10, y: FY + FH - 16, width: 0, height: 6, rx: 3, fill: '#2f6fdb'});
+  el(R2, 'rect', {x: FX + 10, y: FY + FH - 16, width: FW - 20, height: 6, rx: 3, fill: 'none', stroke: '#c9d0d8'});
+  el(R2, 'text', {x: FX + FW / 2, y: FY + 26, 'font-size': 15, 'font-weight': 700, 'text-anchor': 'middle', fill: '#2b3640'}, '512-point FFT');
+  el(R2, 'text', {class: 'note', x: FX + FW / 2, y: FY + 44, 'text-anchor': 'middle'}, 'fft_controller + fft, in block RAM');
+  el(R2, 'text', {class: 'lbl', x: FX + FW / 2, y: FY + FH + 22}, '512 samples in, 256 complex bins out');
+  el(R2, 'text', {class: 'lbl', x: FX + FW / 2, y: FY + FH + 40}, '≈ 4.6k clk (0.4 ms), scaled to FFT / 512');
   var flyers = [];
-  for (var f = 0; f < NC; f++) { var d = el(R2, 'rect', {class: 'mv fast', x: 0, y: 0, width: 4, height: 4, rx: 1, fill: '#2a9d5c'}); d.style.opacity = 0; flyers.push(d); }
-
-  // butterfly: a, b from the two banks, W from the twiddle ROM
-  var BX = 370, BY = 270;
-  el(R2, 'text', {class: 'note', x: BX - 8, y: BY + 4, 'text-anchor': 'end'}, 'a');
-  el(R2, 'text', {class: 'note', x: BX - 8, y: BY + 54, 'text-anchor': 'end'}, 'b');
-  el(R2, 'path', {d: 'M' + BX + ' ' + BY + ' L' + (BX + 110) + ' ' + BY + ' M' + BX + ' ' + (BY + 50) + ' L' + (BX + 110) + ' ' + (BY + 50) +
-    ' M' + (BX + 30) + ' ' + BY + ' L' + (BX + 80) + ' ' + (BY + 50) + ' M' + (BX + 30) + ' ' + (BY + 50) + ' L' + (BX + 80) + ' ' + BY,
-    stroke: '#9aa5b1', 'stroke-width': 1.5, fill: 'none'});
-  el(R2, 'circle', {cx: BX + 30, cy: BY + 50, r: 9, fill: '#fff', stroke: '#9aa5b1'});
-  el(R2, 'text', {class: 'note', x: BX + 30, y: BY + 54, 'text-anchor': 'middle'}, '×W');
-  el(R2, 'text', {class: 'note', x: BX + 118, y: BY + 4}, '(a + W·b) / 2');
-  el(R2, 'text', {class: 'note', x: BX + 118, y: BY + 54}, '(a − W·b) / 2');
-  el(R2, 'text', {class: 'note', x: BX + 30, y: BY + 80, 'text-anchor': 'middle'}, 'W: twiddle ROM');
-  var pulseA = el(R2, 'circle', {class: 'mv fast', cx: 0, cy: 0, r: 5, fill: '#2f6fdb'}); pulseA.style.opacity = 0;
-  var pulseB = el(R2, 'circle', {class: 'mv fast', cx: 0, cy: 0, r: 5, fill: '#2f6fdb'}); pulseB.style.opacity = 0;
-  var stages = [];
-  for (var s = 0; s < 9; s++) {
-    stages.push(el(R2, 'rect', {class: 'stage', x: BX - 10 + s * 24, y: 372, width: 20, height: 16, rx: 3, fill: '#eef1f4', stroke: '#c9d0d8'}));
-    el(R2, 'text', {class: 'note', x: BX + s * 24, y: 385, 'text-anchor': 'middle'}, String(s + 1));
-  }
-  el(R2, 'text', {class: 'lbl', x: BX + 96, y: 408}, '9 stages × 256 butterflies, 2 clk each');
-  el(R2, 'text', {class: 'lbl', x: BX + 96, y: 426}, '÷2 per stage → FFT / 512, ≈ 4.6k clk (0.4 ms)');
+  for (var f = 0; f < 24; f++) { var d = el(R2, 'rect', {class: 'mv fast', x: 0, y: 0, width: 4, height: 4, rx: 1, fill: '#2a9d5c'}); d.style.opacity = 0; flyers.push(d); }
+  el(R2, 'line', {x1: FX + FW + 4, y1: FY + FH / 2, x2: 626, y2: FY + FH / 2, stroke: '#9aa5b1', 'stroke-width': 1.5});
 
   // spectrum X[0..255] (32 bars) and the SPI frame
   var SX = 640, SB = 330, NB = 32, bars = [];
@@ -194,35 +170,19 @@
   }
 
   async function fft() {
-    // copy the frame into the FFT RAM, oldest first, each to its bit-reversed address
-    for (var s = 0; s < NC; s++) {
-      var c = Math.round(s * (NCOL - 1) / (NC - 1)), adr = bitrev(s), cell = cells[adr];
-      var d = flyers[s], ca = amps[c];
+    // the 512 samples go into the FFT
+    for (var q = 0; q < flyers.length; q++) {
+      var c = Math.round(q * (NCOL - 1) / (flyers.length - 1)), d = flyers[q], ca = amps[c];
       snap(d, function () { T(d, X0 + c * PITCH, ca >= 0 ? MID - Math.min(ca, 4) : MID, 1, 1, 1); });
-      T(d, +cell.getAttribute('x') + 4.5, +cell.getAttribute('y') + 6);
-      (function (cell, d) { setTimeout(function () { cell.setAttribute('fill', '#a8d5bc'); d.style.opacity = 0; }, 450); })(cell, d);
-      await wait(45);
+      T(d, FX + 20 + (q % 12) * 22, FY + 50 + (q >= 12 ? 4 : 0));
+      (function (d) { setTimeout(function () { d.style.opacity = 0; }, 450); })(d);
+      await wait(40);
     }
-    await wait(600);
-    // 9 stages; each runs 256 butterflies on one operand from each bank
-    for (var st = 0; st < 9; st++) {
-      var span = 1 << (st % 5);
-      for (var rep = 0; rep < 2; rep++) {
-        var i0 = (rep * 7 + st * 3) % NC, i1 = i0 ^ span;
-        if (parity(i0) === parity(i1)) i1 = i0 ^ 1;
-        var c0 = cells[i0], c1 = cells[i1];
-        c0.setAttribute('fill', '#2f6fdb'); c1.setAttribute('fill', '#2f6fdb');
-        snap(pulseA, function () { T(pulseA, BX, BY, 1, 1, 1); });
-        snap(pulseB, function () { T(pulseB, BX, BY + 50, 1, 1, 1); });
-        T(pulseA, BX + 110, BY + 50); T(pulseB, BX + 110, BY);
-        await wait(240);
-        c0.setAttribute('fill', '#9fbcef'); c1.setAttribute('fill', '#9fbcef');
-        pulseA.style.opacity = 0; pulseB.style.opacity = 0;
-      }
-      cells.forEach(function (cl) { cl.setAttribute('fill', st === 8 ? '#9fbcef' : '#c9daf6'); });
-      stages[st].classList.add('done');
-      await wait(110);
-    }
+    await wait(500);
+    // it runs
+    fbox.setAttribute('stroke', '#2f6fdb');
+    for (var t = 1; t <= 20; t++) { fprog.setAttribute('width', (FW - 20) * t / 20); await wait(60); }
+    fbox.setAttribute('stroke', '#c9d0d8');
     // read out X[0..255]
     var m = spectrum();
     bars.forEach(function (bb, k) {
@@ -237,8 +197,7 @@
   }
 
   function resetRow2() {
-    cells.forEach(function (c) { c.setAttribute('fill', '#eef1f4'); });
-    stages.forEach(function (s) { s.classList.remove('done'); });
+    fprog.setAttribute('width', 0);
     bars.forEach(function (bb) { bb.style.opacity = 0; });
     wd.forEach(function (w) { w.classList.remove('sent'); });
   }
@@ -266,7 +225,7 @@
     while (amps.length < NCOL) push();
     var m0 = spectrum();
     bars.forEach(function (bb, k) { bb.setAttribute('y', SB - Math.max(m0[k], 1)); bb.setAttribute('height', Math.max(m0[k], 1)); bb.style.opacity = 1; });
-    stages.forEach(function (s) { s.classList.add('done'); });
+    fprog.setAttribute('width', FW - 20);
     return;
   }
   (async function () { while (true) await cycle(); })();

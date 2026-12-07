@@ -44,6 +44,17 @@ README](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/README.md)
 
 ## Code Flow
 
+The animation below runs the whole MCU flow left to right. The cs_b interrupt
+takes each FFT frame from the FPGA, checks it, and turns its 256 bins into one
+column of gray levels in the frame ring. Every 0.2 s the main loop takes the new
+columns, plans a strip, dithers it to black and white 16 rows at a time, sends
+it to the e-paper controller, and starts a fast A2 update. The small screen on
+the right is the plot area, drawn with 50 columns for the 502 frames of a sweep.
+
+::: {.column-page}
+{{< include _mcu_viz.qmd >}}
+:::
+
 The main loop, after boot:
 
 ```{mermaid}
