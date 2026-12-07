@@ -17,10 +17,10 @@
 // ---- layout, in drawing coordinates (before ROTATE_180) ----
 // The plot's left and right edges are multiples of 32 so strips line up with
 // the 32-pixel steps that 1-bpp partial updates need.
-#define SG_X0        256                    // plot left
-#define SG_X1        1216                   // plot right (exclusive)
-#define SG_Y0        190                    // plot top (highest frequency)
-#define SG_Y1        850                    // plot bottom (exclusive, 0 Hz)
+#define SG_X0        160                    // plot left
+#define SG_X1        1376                   // plot right (exclusive)
+#define SG_Y0        112                    // plot top (highest frequency)
+#define SG_Y1        936                    // plot bottom (exclusive, 0 Hz)
 #define SG_W         (SG_X1 - SG_X0)
 #define SG_H         (SG_Y1 - SG_Y0)
 
