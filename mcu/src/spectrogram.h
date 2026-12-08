@@ -12,7 +12,7 @@
 
 #include <stdint.h>
 #include "config.h"
-#include "spectrum.h"
+#include "frame.h"
 
 // ---- layout, in drawing coordinates (before ROTATE_180) ----
 // The plot's left and right edges are multiples of 32 so strips line up with
@@ -40,7 +40,7 @@
 
 #define SG_CURSOR_W  8                      // scan line width
 #define SG_GAP_W     28                     // cleared ahead of the scan line
-#define SG_RING      128                    // frames kept: covers the ~1.2 s sweep-end clear
+#define SG_RING      128                    // frames kept (2.5 s), more than the 1.3 s sweep-end clear
 
 // Store one frame (call from the receive interrupt).
 void spectrogram_push(const uint16_t *words);
@@ -67,7 +67,7 @@ int spectrogram_sweep_done(uint32_t s);
 
 // Time between scan steps. Every step waits for this tick, so each one moves
 // the scan line by the same amount (about STEP / 20 ms frames). It is a
-// little longer than one A2 strip update (about 185 ms on this panel).
+// little longer than one A2 strip update (171 ms on average, measured).
 #define SG_STEP_US   200000
 
 // band_fn for the planned strip (panel rows, ROW stride = strip width / 8).

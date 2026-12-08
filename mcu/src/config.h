@@ -38,14 +38,13 @@
 
 // IT8951 waveform modes (the same numbers for every panel: 0 INIT, 1 DU, 2 GC16;
 // the A2 number depends on the LUT). EPD_MODE_FAST, the fast black/white
-// update, is A2. Full screens use GC16. The spectrum plot also uses GC16 every
-// EPD_FULL_EVERY updates to clear the ghosting that A2 leaves behind.
+// update, is A2: the spectrogram strips use it. GC16 is slower but clears the
+// ghosting A2 leaves behind: the boot screen and the sweep-end clear use it.
 #define EPD_MODE_INIT  0
 #define EPD_MODE_DU    1
 #define EPD_MODE_GC16  2
 #define EPD_MODE_A2    6       // A2 on the M841 LUT this panel reports
 #define EPD_MODE_FAST  EPD_MODE_A2
-#define EPD_FULL_EVERY 30
 
 // 1-bpp packing. If the test screen shows text broken up in 8-pixel groups,
 // flip EPD_LSB_FIRST. If it shows pairs of 8-pixel groups swapped, flip
@@ -63,15 +62,13 @@
 #define ROW_BYTES   (IMG_W / 8)
 #define BAND_ROWS   16      // rows drawn and sent at a time; IMG_H must divide evenly
 
-// ---- spectrum ----
-#define FS_HZ       15669.7f    // measured sample rate (same as fft_live.py)
+// ---- FFT ----
+#define FS_HZ       15669.7f    // measured sample rate (FPGA clock / 768)
 #define FFT_N       512
 #define BINS        256
 #define USE_HAMMING 1           // 1 applies the Hamming window to the bins
 
-// 1 draws a sweeping spectrogram (spectrogram.h); 0 draws the spectrum plot.
-#define SPECTROGRAM 1
-
+// Bring-up screens. Both 0 runs the spectrogram.
 // Set to 1 to show the picture in image_data.h at boot and stop. Make that
 // file with mcu/test/make_image.py.
 #define SHOW_IMAGE 0

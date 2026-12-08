@@ -18,7 +18,7 @@ typedef struct {
     uint8_t  lvl[BINS];     // loudness 0 (white) .. 255 (black)
 } column_t;
 
-// 20 log10(32767 / 2): 0 dB is a full-scale sine, as in spectrum.c
+// 20 log10(32767 / 2): 0 dB is a full-scale sine
 #define FULL_SCALE_DB 84.28813f
 
 static column_t          ring[SG_RING];

@@ -78,6 +78,7 @@
         <file file_name="../src/font5x7.h" />
         <file file_name="../src/fpga_link.c" />
         <file file_name="../src/fpga_link.h" />
+        <file file_name="../src/frame.h" />
         <file file_name="../src/it8951.c" />
         <file file_name="../src/it8951.h" />
         <file file_name="../src/main.c" />
@@ -85,8 +86,6 @@
         <file file_name="../src/plot.h" />
         <file file_name="../src/spectrogram.c" />
         <file file_name="../src/spectrogram.h" />
-        <file file_name="../src/spectrum.c" />
-        <file file_name="../src/spectrum.h" />
         <file file_name="../src/timing.c" />
         <file file_name="../src/timing.h" />
       </folder>

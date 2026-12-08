@@ -6,7 +6,7 @@
 // stdin, pushes them, and draws strips the way main.c does, STEP frames per
 // update. Writes the panel image as PGM, turned back upright if ROTATE_180.
 //
-//   gcc -O2 -I../src spectro_host.c ../src/spectrogram.c ../src/plot.c ../src/spectrum.c -lm -o spectro_host
+//   gcc -O2 -I../src spectro_host.c ../src/spectrogram.c ../src/plot.c -lm -o spectro_host
 //   python frame_from_capture.py CAPTURE.bin --all | ./spectro_host > spectro.pgm
 
 #include <stdio.h>

@@ -3,14 +3,10 @@
 // 11/19/26
 //
 // AVIPE display MCU: receives FFT frames from the FPGA on SPI3 and draws
-// them on the 6-inch e-paper display. config.h picks the screen:
-//   SPECTROGRAM 1  sweeping spectrogram. Frames are received in the
-//                  background (cs_b interrupt + DMA), and the main loop
-//                  draws the strip at the scan line every SG_STEP_US.
-//   SPECTROGRAM 0  the spectrum plot of fpga/model/fft_live.py. Each update
-//                  takes the newest frame; frames that arrive while the
-//                  display is drawing are dropped.
-//   SHOW_IMAGE, TEST_SCREEN_ONLY  draw one screen at boot and stop.
+// them on the 6-inch e-paper display as a sweeping spectrogram. Frames are
+// received in the background (cs_b interrupt + DMA), and the main loop draws
+// the strip at the scan line every SG_STEP_US. The bring-up screens in
+// config.h (SHOW_IMAGE, TEST_SCREEN_ONLY) draw one screen at boot and stop.
 //
 // printf goes to the SEGGER Embedded Studio debug terminal (RTT).
 
@@ -21,7 +17,6 @@
 #include "it8951.h"
 #include "plot.h"
 #include "spectrogram.h"
-#include "spectrum.h"
 #include "timing.h"
 
 // Safety net: if the e-paper controller stops answering (a draw timed out),
@@ -32,7 +27,6 @@ static void restart(const char *why) {
     NVIC_SystemReset();
 }
 
-#if SPECTROGRAM
 // Sweeping spectrogram: frames arrive in the background, and each pass of the
 // loop draws the strip for the frames that came in since the last one.
 static void run_spectrogram(void) {
@@ -82,38 +76,6 @@ static void run_spectrogram(void) {
         }
     }
 }
-#endif
-
-#if !SPECTROGRAM
-static uint16_t   frame_words[FRAME_WORDS];
-static spectrum_t spec;
-
-// Spectrum plot: receive a frame, draw it, repeat.
-static void run_plot(void) {
-    int updates = 0, misses = 0;
-    while (1) {
-        if (!fpga_link_receive(frame_words)) {
-            if (++misses % 50 == 1)
-                printf("no frame (%d misses): stage %d, %u words left, SR 0x%x, w0 0x%x w1 0x%x\n",
-                       misses, fpga_link_debug.stage, fpga_link_debug.left, fpga_link_debug.sr,
-                       fpga_link_debug.w0, fpga_link_debug.w1);
-            continue;
-        }
-        spectrum_from_frame(frame_words, &spec);
-        plot_prepare(&spec);
-
-        uint32_t t = micros();
-        int mode = (updates % EPD_FULL_EVERY == 0) ? EPD_MODE_GC16 : EPD_MODE_FAST;
-        if (!it8951_draw(plot_render_band, mode)) restart("update");
-        updates++;
-
-        printf("frame %u: peak %d Hz, %d.%d dB, update %u ms\n", spec.frame,
-               (int)(spec.peak_hz + 0.5f), (int)spec.peak_db,
-               (int)(spec.peak_db < 0 ? -spec.peak_db * 10 : spec.peak_db * 10) % 10,
-               (unsigned)((micros() - t) / 1000));
-    }
-}
-#endif
 
 int main(void) {
     configureFlash();
@@ -141,11 +103,8 @@ int main(void) {
     if (!it8951_draw(plot_render_test_band, EPD_MODE_GC16)) restart("test screen");
     printf("test screen drawn in %u ms\n", (unsigned)((micros() - t) / 1000));
     while (1);
-#elif SPECTROGRAM
-    fpga_link_init();
-    run_spectrogram();
 #else
     fpga_link_init();
-    run_plot();
+    run_spectrogram();
 #endif
 }
