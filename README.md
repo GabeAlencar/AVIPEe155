@@ -13,4 +13,4 @@ at <https://gabealencar.github.io/AVIPEe155/>.
 | `fpga/Radiant/` | Radiant project |
 | `mcu/src/` | MCU application code |
 | `mcu/lib/` | MCU device drivers |
-| `mcu/Segger/` | SEGGER Embedded Studio project |
+| `mcu/segger/` | SEGGER Embedded Studio project |

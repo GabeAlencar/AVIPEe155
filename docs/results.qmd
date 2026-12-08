@@ -2,29 +2,196 @@
 title: Results
 ---
 
-## System Performance
+## Summary
 
-::: {.callout-warning title="To do"}
-Discuss how the final system performs against the specifications in the proposal.
-Use quantitative results where applicable.
+The full chain works on hardware, from the microphone through the FPGA FFT to
+the spectrogram on the e-paper display. The FPGA FFT was checked bit for bit
+against a software model on real microphone audio, and the SPI timing was
+checked on an oscilloscope. The main change from the proposal is the screen:
+it shows a sweeping spectrogram instead of a bar graph, because the e-paper can
+update a narrow strip quickly but a full redraw takes about a second. A few
+display timing numbers are still being measured.
+
+### Reliability
+
+In the lab, powered from a laptop's USB port, the display froze at the end of
+a 10 s sweep, partway through the GC16 refresh. It showed an inverted image
+until reset. The MCU kept receiving frames and the display controller kept
+reporting every update as done, so the firmware had nothing to react to.
+
+On a bench supply the system draws about 131 mA while strips update, and the
+full-screen GC16 refresh peaked at about 183 mA. Limiting the supply to
+0.135 A reproduced the freeze exactly, so the cause is the 5 V supply sagging
+under the refresh's current peak. Two changes fix it:
+
+1. The end of a sweep now clears only the plot area (1216 × 824 pixels instead
+   of the full 1440 × 1072), which lowers the peak to about 162 mA. The axes
+   and labels never change, so they are drawn only at boot.
+2. The system runs from a bench supply at 5 V with a 0.5 A limit instead of
+   laptop USB, about three times the peak draw.
+
+The [reset safety net](mcu-design.qmd#reset-safety-net), which resets the MCU
+when a display wait times out after 3 s, stays as a backstop. It cannot catch
+this freeze, because the controller keeps answering.
+
+Starving the supply also showed one more failure. Once, after the supply had
+sagged, the FPGA's internal oscillator kept running about 28% slow (36 frames/s
+instead of 50, so a sweep took 14 s instead of 10) until the UPduino was
+power-cycled. If a sweep does not take 10 s on a stopwatch, the FPGA needs a
+power cycle.
+
+With the final firmware, the system ran overnight on the bench supply (5 V,
+0.5 A limit) without the display freezing. This was checked by watching the
+screen. The MCU's reset flags could not confirm it, because plugging in the
+debug USB afterwards caused a brown-out reset, which clears them.
+
+## Specifications
+
+| Specification (from the proposal) | Result | Status |
+|---|---|---|
+| The FPGA runs a 512-point FFT every 20 ms on continuous audio | A frame every 312 samples, 19.9 ms at the measured 15,670 Hz sample rate. The FFT runs for 468 µs of each hop (scope) | Met |
+| The FPGA receives audio from the microphone with an I2S receiver | 18-bit samples read at a 3 MHz bit clock; tones played into the mic show up at the right bin (below) | Met |
+| The FPGA sends FFT results to the MCU over SPI | 514-word frame, 2.86 ms with chip select low, 8,224 clocks per frame (scope). The FPGA is the master at 3 MHz with no READY line, a change from the proposal | Met (design changed) |
+| The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | Replaced by a 10 s sweeping spectrogram of 0 to 7.8 kHz with a labeled frequency axis (ticks every 1 kHz), a labeled time axis, and dashed 1 kHz grid lines. | Changed |
+| The display shows the peak frequency in Hz | Removed, because the spectrogram shows the whole spectrum over time instead. A peak label was tried, but updating it made the scan line stall | Changed |
+| The display refresh starts within 750 ms of the end of an audio frame | A frame waits 198 ms on average and 219 ms at most before the strip that draws it starts (`micros()` on the board, 280 strips) | Met |
+| A new spectrum is fully drawn within 2 s | A strip is sent in 51 ms and its A2 update finishes within the next 0.2 s step, so new audio is on screen within about 0.45 s. Frames that arrive during the 1.3 s clear at the end of a sweep are not drawn | Met |
+| The MCU writes each image to the display over SPI with DMA in under 1 s | The full-screen image at boot is sent in 316 ms (309 ms calculated). A strip takes 51 ms. The plot-area clear takes 540 ms, because the CPU draws each band of it slower than DMA sends it | Met |
+
+: Results against the proposal's specifications
+
+The display times were measured with `micros()` in a test build of the
+firmware. The time from sound to a visible change was not measured
+separately. It adds the FFT and SPI time (about 3.3 ms) to the times above.
+
+## FPGA FFT on Hardware
+
+These tests ran the FPGA signal chain and FFT on real microphone audio and sent
+each input frame and all 512 FFT outputs to a PC over the UPduino's USB serial
+port. The notebook `fpga/model/hw_fft_full.ipynb` compared the hardware output
+with `fpga/model/fft_fixed.py`, a Python model that copies the FFT's
+fixed-point arithmetic exactly, and with numpy's floating-point FFT.
+
+::: {.callout-note}
+These captures were made with an earlier test top level, `mic_fft_test_top`
+(commit `444db54`), which had the same signal chain and FFT at the time but
+sent frames over USB serial instead of SPI. The final `fpga_top` sends frames
+only over SPI to the MCU. The FFT was later restructured (`parity_steer`, on
+the `fpga-simplified-final` branch), and that version was checked against the
+Python model in simulation (`fpga_top_tb` with `fft_spi_check.py`, see the
+[FPGA Design](fpga-design.qmd#fft) page).
+:::
+
+### Bit-exact check
+
+| Capture | Played | Frames | Output words checked | Words that differ |
+|---|---|---|---|---|
+| fft_quiet | Room noise | 48 | 24,576 | 0 |
+| fft_t1234 | 1234 Hz tone | 49 | 25,088 | 0 |
+| fft_twotone | 500 Hz and 2500 Hz | 49 | 25,088 | 0 |
+| fft_sweep | 100 Hz to 7 kHz sweep | 105 | 53,760 | 0 |
+| **Total** | | **251** | **128,512** | **0** |
+
+: Hardware FFT output against the bit-exact model
+
+### Accuracy against a floating-point FFT
+
+The signal to quantization noise ratio (SQNR) compares the hardware output with
+numpy's FFT of the same input, divided by 512 for the nine stage halvings.
+Rounding the twiddle factors to 16 bits and halving after every stage costs
+some precision. Quiet input loses the most, because quiet samples use only the
+low bits. Figure 1 shows one frame from each capture.
+
+| Capture | Input RMS (LSB) | SQNR min (dB) | SQNR median (dB) | SQNR max (dB) |
+|---|---|---|---|---|
+| fft_quiet | 119 | 12.6 | 13.8 | 19.7 |
+| fft_t1234 | 21,221 | 28.5 | 58.8 | 60.2 |
+| fft_twotone | 3,153 | 41.8 | 42.5 | 43.0 |
+| fft_sweep | 2,993 | 13.1 | 33.2 | 60.7 |
+
+: SQNR of the hardware FFT
+
+::: {.column-page}
+![Figure 1: One frame from each capture. Left: the 512 input samples the FPGA sent. Right: the FPGA's FFT magnitude (black) and numpy's (orange, dashed), with the played tones marked in red. The two curves lie on top of each other wherever the signal is above the hardware's noise floor.](images/results/hw_fft_vs_numpy.png){fig-alt="Three rows of plots. Row 1, fft_quiet frame 227: noisy input within plus or minus 300 LSB, and two spectra that agree up to about 5 kHz and differ in the noise below 0 dB. Row 2, fft_t1234 frame 53: a sine of about plus or minus 28,000 LSB, and two spectra that overlap exactly with a peak of about 80 dB at 1234 Hz. Row 3, fft_twotone frame 234: a two-tone input, and overlapping spectra with peaks at 500 Hz and 2500 Hz."}
+:::
+
+### Finding the played tone
+
+This check uses the same math as the MCU: magnitude in dB and the loudest bin.
+For each tone it counts the frames whose loudest bin is within one bin of the
+played frequency. In the two-tone capture the 2500 Hz tone was louder, so only
+it can be the loudest bin. Figure 2 shows the loudest bin following a sweep.
+
+| Capture | Played (Hz) | Expected bin | Bin center (Hz) | Frames with the loudest bin within ±1 |
+|---|---|---|---|---|
+| fft_t1234 | 1234 | 40 | 1224.2 | 49 / 49 |
+| fft_twotone | 2500 | 82 | 2509.6 | 49 / 49 |
+| fft_twotone | 500 (quieter tone) | 16 | 489.7 | 0 / 49 |
+
+: Peak bin on hardware
+
+![Figure 2: A 100 Hz to 7 kHz sweep through the hardware FFT. Left: every frame as one column, in dB. Right: the loudest bin in each frame, which climbs in a straight line on the log scale while the sweep plays (about 0.5 s to 5.9 s).](images/results/hw_fft_sweep.png){fig-alt="Left: a spectrogram from 0 to 7.8 kHz over 6.5 s, with a bright curve rising from about 100 Hz at 0 s to about 7 kHz at 6 s. Right: a scatter plot of the loudest bin per frame on a log frequency axis, forming a straight line from about 180 Hz at 0.5 s to about 7 kHz at 5.9 s, with scattered points before and after the sweep."}
+
+## Timing Measurements
+
+| Quantity | Measured | Expected | Source |
+|---|---|---|---|
+| FPGA clock (internal HSOSC / 4) | 12.034 MHz | 12 MHz | Frequency of a 1 kHz tone in a capture (`hw_fft.ipynb`) |
+| Sample rate after sum of 3 | 15,669.7 Hz | 15,625 Hz | Same measurement |
+| FFT bin width | 30.60 Hz | 30.52 Hz | fs / 512 |
+| FFT run time per frame (`fft_busy` high) | 467.8 µs | about 0.45 ms | Scope |
+| SPI frame (`cs_b` low) | 2.858 ms | 2.8 ms | Scope |
+| SCLK pulses per frame | 8,224 | 514 × 16 = 8,224 | Scope |
+| A2 strip update on the panel | 171 ms average | under the 0.2 s step | RTT log, 24 strips per 5 s |
+| Plot-area clear at the end of a sweep | 1.29 s: 161 ms for the last strip, 540 ms to send, 585 ms GC16 refresh | under 1 s refresh (Waveshare) | `micros()` on the board |
+| Full-screen GC16 refresh at boot | 594 ms | under 1 s (Waveshare) | `micros()` on the board |
+| Time a frame waits for its strip to start | 198 ms average, 219 ms max | under the 0.2 s step plus one frame | `micros()` on the board, 280 strips |
+| Strip sent over SPI with DMA | 51 ms average | none given | `micros()` on the board |
+| IT8951 boot after `RST` (until `HRDY` rises) | 1.86 s | none given | `micros()` on the board, 3 resets |
+| Frames received over SPI | 125,000 good, 0 bad (40 min) | every frame | `fpga_link_good` and `fpga_link_bad` read over J-Link |
+| Supply current while strips update | 131 mA | none given | Bench supply readout |
+| Peak supply current, full-screen GC16 | 183 mA | none given | Bench supply readout |
+| Peak supply current, plot-area GC16 | 162 mA | none given | Bench supply readout |
+| Supply limit that froze the display | 0.135 A | none given | Bench supply current limit |
+| Full-screen image sent over SPI with DMA | 316 ms | 309 ms (calculated) | `micros()` on the board |
+
+: Timing measurements
+
+The internal oscillator runs 0.29% fast, so the firmware and the PC tools use
+the measured 15,669.7 Hz to label frequencies. The scope captures are on the
+[FPGA Design](fpga-design.qmd#spi_frame_tx) page.
+
+## FPGA Resources
+
+The design uses 1,204 of the 5,280 LUTs (23%), 12 of the 30 block RAMs, and 4
+of the 8 DSP blocks, which do the FFT's complex multiply. It meets timing at
+12 MHz, and the slowest path, inside the FFT, has 1.05 ns of slack. These
+numbers are from the build before `parity_steer` was split out of `fft` on
+`fpga-simplified-final`.
+
+::: {.callout-warning title="TODO (Gabe/Katie): resource numbers for the final FFT"}
+Rebuild the final design in Radiant and update the LUT, block RAM and DSP
+counts and the slack above.
 :::
 
 ## Simulation Results
 
-::: {.callout-warning title="To do"}
-Add any relevant simulation waveforms and explain what each one shows.
+Each FPGA module has a testbench in `fpga/sim`, and the waveforms are on the
+[FPGA Design](fpga-design.qmd) page under each module. The MCU drawing code was
+tested on a PC with `mcu/test/spectro_host.c`, which runs the same `plot.c`
+and `spectrogram.c` on frames from a hardware capture and writes the screen
+image to a file.
+
+## Photos and Video
+
+::: {.callout-warning title="TODO (Gabe/Katie): photos of the finished design"}
+Add captioned photos (with `fig-alt`) to `docs/images/photos/`: the device
+running, a display close-up with a known sound, and the wiring (can reuse the
+[breadboard photo](documentation.qmd#breadboard)); bring-up photos are
+optional.
 :::
 
-## Oscilloscope and Logic Analyzer Traces
-
-::: {.callout-warning title="To do"}
-Add any relevant oscilloscope or logic analyzer traces and explain what each one
-shows.
-:::
-
-## Photos and Videos
-
-::: {.callout-warning title="To do"}
-Add photos of the finished design, along with videos or photos of any
-intermediate build steps.
+::: {.callout-warning title="TODO (Gabe/Katie): video"}
+Embed the demo video here too (same as on the [home
+page](index.qmd#demonstration-video)).
 :::

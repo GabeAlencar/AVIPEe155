@@ -1,0 +1,192 @@
+```{=html}
+<div class="mvz" id="mvz">
+<style>
+.mvz { border: 1px solid #dee2e6; border-radius: 10px; padding: 10px 12px 6px; margin: .5rem 0 1.5rem; background: #fff; overflow-x: auto; }
+.mvz svg { width: 100%; min-width: 760px; height: auto; display: block; margin: 0 auto; font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+.mvz .mvz-box { fill: #f7f8fa; stroke: #d5dbe1; stroke-width: 1.5; transition: fill .25s, stroke .25s; }
+.mvz .mvz-on .mvz-box { fill: #eaf1fd; stroke: #2f6fdb; stroke-width: 2.5; }
+.mvz .mvz-t { font-size: 15px; font-weight: 700; fill: #26313b; text-anchor: middle; }
+.mvz .mvz-s { font-size: 12px; fill: #5b6772; text-anchor: middle; }
+.mvz .mvz-a { font-size: 12px; fill: #5b6772; }
+.mvz .mvz-cap { font-size: 15px; fill: #26313b; text-anchor: middle; }
+.mvz .mvz-tr { transition: fill .15s, opacity .3s; }
+.mvz image { image-rendering: pixelated; image-rendering: crisp-edges; }
+</style>
+<svg viewBox="0 0 960 488" role="img" aria-label="Animation of the MCU: in the cs_b interrupt every 20 ms, a frame of 514 words arrives over SPI3 and DMA, the sync word is checked, each bin becomes a gray level from 0 to 255, and the column goes into a ring of 128 frames. Every 0.2 s the main loop dithers the new columns to black and white and sends the strip to the e-paper with an A2 update. Every 10 s a GC16 refresh clears the plot area.">
+  <defs><marker id="mvz-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#9aa5b1"/></marker></defs>
+</svg>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('mvz'), svg = root.querySelector('svg'), NS = 'http://www.w3.org/2000/svg';
+  function el(p, tag, a, txt) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; p.appendChild(e); return e; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function gray(l) { var v = Math.round(255 - l); return 'rgb(' + v + ',' + v + ',' + v + ')'; }
+  var bay = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+
+  // five stages, centered: 5 x 150 + 4 x 30 = 870
+  var BW = 150, GAP = 30, X0 = 45, Y0 = 36, BH = 160;
+  var names = [['From the FPGA', 'SPI3 + DMA, 514 words'], ['Check', 'sync word A55A'], ['Gray levels', 'power → dB → 0 to 255'],
+               ['Frame ring', 'last 128 frames'], ['Draw a strip', 'dithered to 1 bit']];
+  var box = names.map(function (nm, i) {
+    var g = el(svg, 'g', {}), x = X0 + i * (BW + GAP);
+    el(g, 'rect', {class: 'mvz-box', x: x, y: Y0, width: BW, height: BH, rx: 10});
+    el(g, 'text', {class: 'mvz-t', x: x + BW / 2, y: Y0 + 26}, nm[0]);
+    el(g, 'text', {class: 'mvz-s', x: x + BW / 2, y: Y0 + BH - 14}, nm[1]);
+    if (i < 4) el(svg, 'line', {x1: x + BW + 3, y1: Y0 + BH / 2, x2: x + BW + GAP - 3, y2: Y0 + BH / 2, stroke: '#9aa5b1', 'stroke-width': 2, 'marker-end': 'url(#mvz-ah)'});
+    return {g: g, x: x, cx: x + BW / 2};
+  });
+  // who runs what
+  function bracket(x0, x1, text) {
+    el(svg, 'path', {d: 'M' + x0 + ' ' + (Y0 - 6) + ' v-6 H' + x1 + ' v6', stroke: '#b4bdc6', fill: 'none'});
+    el(svg, 'text', {class: 'mvz-s', x: (x0 + x1) / 2, y: Y0 - 18}, text);
+  }
+  bracket(box[0].x, box[2].x + BW, 'interrupt, every 20 ms');
+  bracket(box[4].x, box[4].x + BW, 'main loop, every 0.2 s');
+  var MY = Y0 + 84;
+  var cap;
+  function stage(i, text) { box.forEach(function (b, j) { b.g.classList.toggle('mvz-on', j === i); }); if (text) cap.textContent = text; }
+
+  // 1. words arriving
+  var words = [];
+  for (var r = 0; r < 4; r++) for (var c = 0; c < 6; c++)
+    words.push(el(svg, 'rect', {class: 'mvz-tr', x: box[0].cx - 47 + c * 16, y: MY - 32 + r * 16, width: 14, height: 13, rx: 2, fill: '#e3e7eb'}));
+
+  // 2. sync word check
+  var sync = el(svg, 'text', {class: 'mvz-tr', x: box[1].cx, y: MY + 2, 'font-size': 26, 'font-weight': 700, 'text-anchor': 'middle', fill: '#9aa5b1'}, 'A55A');
+  var tick = el(svg, 'text', {class: 'mvz-tr', x: box[1].cx, y: MY + 32, 'font-size': 22, 'font-weight': 700, 'text-anchor': 'middle', fill: '#2a9d5c', opacity: 0}, '✓');
+
+  // 3. gray levels, one cell per bin (24 drawn)
+  var NB = 24, LH = 3, lv = [], LT = MY - NB * LH / 2;
+  for (var k = 0; k < NB; k++) lv.push(el(svg, 'rect', {class: 'mvz-tr', x: box[2].cx - 9, y: LT + (NB - 1 - k) * LH, width: 18, height: LH, fill: '#fff'}));
+  el(svg, 'rect', {x: box[2].cx - 10, y: LT - 1, width: 20, height: NB * LH + 2, fill: 'none', stroke: '#c9d0d8'});
+
+  // 4. frame ring: 8 slots drawn
+  var N8 = 8, rc = document.createElement('canvas'); rc.width = N8; rc.height = NB;
+  var rctx = rc.getContext('2d'); rctx.fillStyle = '#fff'; rctx.fillRect(0, 0, N8, NB);
+  var RX = box[3].cx - 56, rimg = el(svg, 'image', {x: RX, y: LT, width: 112, height: NB * LH, preserveAspectRatio: 'none'});
+  var slots = [];
+  for (var s = 0; s < N8; s++) slots.push(el(svg, 'rect', {x: RX + s * 14, y: LT, width: 14, height: NB * LH, fill: 'none', stroke: '#c9d0d8'}));
+  function ringPut(f, l) {
+    for (var k = 0; k < NB; k++) { rctx.fillStyle = gray(l[k]); rctx.fillRect(f % N8, NB - 1 - k, 1, 1); }
+    rimg.setAttribute('href', rc.toDataURL());
+    slots.forEach(function (sl, j) { var me = j === f % N8; sl.setAttribute('stroke', me ? '#7b4fc9' : '#c9d0d8'); sl.setAttribute('stroke-width', me ? 2 : 1); });
+  }
+
+  // 5. a dithered patch: levels 0 to 255, left to right
+  var dc = document.createElement('canvas'); dc.width = 48; dc.height = 24;
+  var dctx = dc.getContext('2d'), di = dctx.createImageData(48, 24);
+  for (var y = 0; y < 24; y++) for (var x = 0; x < 48; x++) {
+    var L = x * 255 / 47, ink = L > bay[y & 3][x & 3] * 16 + 8, o = 4 * (y * 48 + x);
+    di.data[o] = di.data[o + 1] = di.data[o + 2] = ink ? 0 : 255; di.data[o + 3] = 255;
+  }
+  dctx.putImageData(di, 0, 0);
+  el(svg, 'image', {x: box[4].cx - 48, y: MY - 24, width: 96, height: 48, href: dc.toDataURL(), preserveAspectRatio: 'none'});
+  el(svg, 'rect', {x: box[4].cx - 48, y: MY - 24, width: 96, height: 48, fill: 'none', stroke: '#c9d0d8'});
+
+  // the e-paper, centered below
+  var SWEEP = 50, PER_TICK = 5, PW = SWEEP * 4, PH = NB * 4, SC = 2, DX = 480 - PW, DY = 244;
+  var cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+  var ctx = cv.getContext('2d');
+  el(svg, 'text', {class: 'mvz-t', x: 480, y: DY - 12}, 'E-paper');
+  var img = el(svg, 'image', {x: DX, y: DY, width: PW * SC, height: PH * SC, preserveAspectRatio: 'none'});
+  el(svg, 'rect', {x: DX - 1, y: DY - 1, width: PW * SC + 2, height: PH * SC + 2, fill: 'none', stroke: '#26313b', 'stroke-width': 2});
+  el(svg, 'text', {class: 'mvz-a', x: DX, y: DY + PH * SC + 16, 'text-anchor': 'start'}, '0 s');
+  el(svg, 'text', {class: 'mvz-a', x: DX + PW * SC, y: DY + PH * SC + 16, 'text-anchor': 'end'}, '10 s');
+  el(svg, 'text', {class: 'mvz-a', x: DX - 8, y: DY + PH * SC, 'text-anchor': 'end'}, '0 Hz');
+  el(svg, 'text', {class: 'mvz-a', x: DX - 8, y: DY + 10, 'text-anchor': 'end'}, '7.8 kHz');
+  var strip = el(svg, 'rect', {x: DX, y: DY, width: 0, height: PH * SC, fill: '#2f6fdb', opacity: 0});
+  cap = el(svg, 'text', {class: 'mvz-cap', x: 480, y: 478}, '');
+
+  // made-up sound, 96 rows of bins (1 px each on the screen): one continuous
+  // hummed melody across the whole sweep, a note every 5 frames gliding into
+  // the next, with its harmonics above it and a soft onset at each new note
+  var FB = PH;
+  var MEL = [9, 9, 11, 12, 11, 9, 8, 9, 12, 14, 9];      // fundamental, in rows of bins
+  function hash(a) { a = Math.sin(a * 12.9898) * 43758.5453; return a - Math.floor(a); }
+  function fine(t) {            // t in frames, fractional; level 0..255 per row of bins
+    var p = ((t % SWEEP) + SWEEP) % SWEEP, d = [];
+    for (var k = 0; k < FB; k++) d.push(hash(Math.floor(t * 4) * 97 + k) > .992 ? -60 : -80);
+    for (var k0 = 0; k0 < 3; k0++) d[k0] = Math.max(d[k0], -60);                 // low rumble
+    function tone(fc, a) { for (var k = Math.max(0, Math.floor(fc - 3)); k <= Math.min(FB - 1, Math.ceil(fc + 3)); k++) d[k] = Math.max(d[k], a - 7 * (k - fc) * (k - fc)); }
+    var n = Math.floor(p / 5), u = p / 5 - n;               // note n, u = 0..1 through it
+    var g = u < .8 ? 0 : (u - .8) / .2, s = g * g * (3 - 2 * g);   // glide over the last 20%
+    var f0 = MEL[n] + (MEL[n + 1] - MEL[n]) * s + 0.15 * Math.sin(p * 2.1);   // with vibrato
+    var swell = 1 - 0.35 * Math.abs(u - 0.45);            // each note swells a little
+    for (var h = 1; h <= 6; h++) tone(h * f0, -18 - 3 * h - 10 * (1 - swell));
+    if (u < .08) for (var k1 = 0; k1 < FB; k1++) d[k1] = Math.max(d[k1], -52 - 0.15 * k1);   // onset
+    return d.map(function (x) { var q = (x + 67) * 255 / 42.5; return q < 0 ? 0 : q > 255 ? 255 : Math.floor(q); });
+  }
+  function levels(f) {          // the 24 cells shown in the boxes: loudest of each 4 rows
+    var l = fine(f), out = [];
+    for (var k = 0; k < NB; k++) out.push(Math.max(l[4 * k], l[4 * k + 1], l[4 * k + 2], l[4 * k + 3]));
+    return out;
+  }
+  var cols = [];                // frame number drawn in each sweep column
+  function paint(x0, x1, bar) {
+    var im = ctx.getImageData(x0, 0, x1 - x0, PH), cache = {};
+    for (var x = x0; x < x1; x++) { var c = cols[x >> 2]; if (c !== undefined) cache[x] = fine(c + (x & 3) / 4); }
+    for (var y = 0; y < PH; y++) {
+      var bin = FB - 1 - y;
+      for (var x = x0; x < x1; x++) {
+        var l = cache[x], ink = (x >= bar && x < bar + 2) || (l && l[bin] > bay[y & 3][x & 3] * 16 + 8);
+        var o = 4 * (y * (x1 - x0) + x - x0); im.data[o] = im.data[o + 1] = im.data[o + 2] = ink ? 0 : 255; im.data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(im, x0, 0); img.setAttribute('href', cv.toDataURL());
+  }
+  function blank(black) { ctx.fillStyle = black ? '#000' : '#fff'; ctx.fillRect(0, 0, PW, PH); img.setAttribute('href', cv.toDataURL()); }
+
+  var f = 0;
+  async function frame(slow) {
+    var l = levels(f);
+    words.forEach(function (w) { w.setAttribute('fill', '#e3e7eb'); });
+    sync.setAttribute('fill', '#9aa5b1'); tick.setAttribute('opacity', 0);
+    stage(0, slow ? 'A new FFT frame arrives from the FPGA every 20 ms, and DMA stores it.' : '');
+    for (var w = 0; w < words.length; w++) { words[w].setAttribute('fill', w === 0 ? '#2a9d5c' : '#2f6fdb'); if (slow) await wait(40); }
+    await wait(slow ? 600 : 40);
+    stage(1, slow ? 'The interrupt checks that the frame starts with the sync word.' : '');
+    sync.setAttribute('fill', '#2a9d5c'); tick.setAttribute('opacity', 1);
+    await wait(slow ? 1400 : 40);
+    stage(2, slow ? 'Each bin becomes a gray level: loud is black, quiet is white.' : '');
+    for (var k = 0; k < NB; k++) { lv[k].setAttribute('fill', gray(l[k])); if (slow) await wait(45); }
+    await wait(slow ? 800 : 40);
+    stage(3, slow ? 'The column goes into the frame ring for the main loop to draw.' : '');
+    ringPut(f, l);
+    await wait(slow ? 1300 : 50);
+    f++;
+    return f - 1;
+  }
+
+  async function sweep() {
+    blank(false); cols = [];
+    for (var col = 0; col < SWEEP; col += PER_TICK) {
+      var slow = col === 0, l = [];
+      if (!slow) cap.textContent = 'Every 0.2 s the newest columns are drawn as one strip.';
+      for (var j = 0; j < PER_TICK; j++) l.push(await frame(slow && j === 0));
+      stage(4, slow ? 'Every 0.2 s the main loop dithers the new columns and sends the strip.' : '');
+      for (var j2 = 0; j2 < l.length; j2++) cols[col + j2] = l[j2];
+      var sx0 = col * 4, sx1 = Math.min(PW, (col + PER_TICK) * 4 + 6);
+      strip.setAttribute('x', DX + sx0 * SC); strip.setAttribute('width', (sx1 - sx0) * SC); strip.setAttribute('opacity', .18);
+      await wait(slow ? 1800 : 200);
+      paint(sx0, sx1, (col + PER_TICK) * 4);
+      strip.setAttribute('opacity', 0);
+      await wait(slow ? 1500 : 120);
+    }
+    stage(-1, 'After 10 s a GC16 refresh clears the plot and the sweep starts again.');
+    await wait(1400);
+    blank(true); await wait(450);
+    blank(false); await wait(1300);
+  }
+
+  blank(false);
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (var c2 = 0; c2 < SWEEP; c2++) cols[c2] = c2;
+    paint(0, PW, PW - 2);
+    cap.textContent = 'Frames from the FPGA become gray columns, drawn on the e-paper as a sweeping spectrogram.';
+    return;
+  }
+  (async function () { while (true) await sweep(); })();
+})();
+</script>
+```

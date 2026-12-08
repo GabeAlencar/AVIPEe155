@@ -1,51 +1,152 @@
 ---
-title: Documentation
+title: Hardware and Bill of Materials
 ---
 
 ## New Hardware
 
-### New MCU Peripheral
+The project uses two external parts, one MCU peripheral, and one kind of FPGA
+hardware that were not covered in the E155 labs.
 
-::: {.callout-warning title="To do"}
-Describe the new microcontroller peripheral and how the project uses it.
-:::
+### SPH0645 I2S MEMS Microphone
 
-### New FPGA IP
+The [Adafruit SPH0645LM4H-B breakout](https://www.adafruit.com/product/3421)
+is a digital MEMS microphone with an I2S output. It has no analog output, so
+the FPGA reads it directly with no ADC.
 
-::: {.callout-warning title="To do"}
-Describe the new FPGA IP and how the project uses it.
-:::
+- Interface: the FPGA is the I2S master. It drives the bit clock (`BCLK`) and
+  the word select (`LRCL`, called `ws` in the HDL), and the microphone answers
+  on `DOUT`. The datasheet allows a bit clock from 2.048 to 4.096 MHz, and the
+  FPGA runs it at 12 MHz / 4 = 3 MHz.
+- Data format: `SEL` is tied to ground, so the microphone sends only in the
+  left half of each 64-clock word select period, as a 24-bit two's complement
+  word with 18 data bits (see [I2S protocol](fpga-design.qmd#i2s-protocol)).
+- Level: the output has a DC offset, which the FPGA removes. Speech at a
+  normal level is about 55 dB below full scale, which is why the FPGA keeps
+  the low 16 bits of each 20-bit sum (see
+  [dc_removal](fpga-design.qmd#dc_removal)).
+- Power: 3.3 V from the breadboard adapter's J3 header (J1 has only +5 V and
+  VIN).
 
-### New External Hardware
+### Waveshare 6inch HD e-Paper HAT with IT8951 Controller
 
-::: {.callout-warning title="To do"}
-Describe the new external hardware, such as a sensor or display, and how it
-interfaces with the rest of the system.
-:::
+The display is a [Waveshare 6inch HD
+e-Paper HAT](https://www.waveshare.com/6inch-HD-e-Paper-HAT.htm), a
+1448 × 1072 e-ink panel on a board with an ITE IT8951 timing controller. The
+IT8951 holds the image in memory on the HAT and generates the panel's
+high-voltage waveforms, so the MCU only sends pixels and commands.
+
+- Interface: a switch on the HAT selects SPI. Every transaction is chip select
+  low, a 16-bit preamble (`0x6000` command, `0x0000` write data, `0x1000` read
+  data), and then 16-bit words. The controller drives `HRDY` high when it can
+  take the next word, and the MCU waits for it before every preamble and data
+  block. `RST` is an active-low reset.
+- Image load and display: the MCU writes the image buffer address (`LISAR`),
+  starts a load area (`LD_IMG_AREA`), streams the pixels, ends the load
+  (`LD_IMG_END`), and then requests a refresh of a rectangle (`DPY_BUF_AREA`)
+  with a chosen waveform.
+- Waveforms: GC16 is a full 16-level refresh that flashes the panel and clears
+  ghosting. A2 is a fast 2-level update, used for every spectrogram strip.
+  INIT clears the panel at boot.
+- 1 bit per pixel: one 1-bpp image is 1440 × 1072 / 8 = 192,960 bytes, a
+  quarter of the 8-bpp size. The width must be a multiple of 32 pixels, so the
+  MCU uses 1440 of the 1448 columns.
+- Power: 5 V from the breadboard adapter (J1-19).
+
+The MCU side of the driver is described under [IT8951 E-Paper
+Driver](mcu-design.qmd#it8951-e-paper-driver).
+
+### New MCU Peripheral: DMA (with SPI slave mode and EXTI)
+
+The labs used SPI only as a master, with the CPU moving each byte. This project
+uses the STM32L432KC's DMA controller on both SPI ports:
+
+- SPI3 is a receive-only slave with DMA2 channel 1. DMA copies the FPGA's 514
+  words per frame to memory with no CPU work, and a rising-edge interrupt on
+  the FPGA's chip select (EXTI line 9 on PA9) re-arms SPI3 and DMA between
+  frames ([details](mcu-design.qmd#receiving-frames-from-the-fpga)).
+- SPI1 is a master with DMA1 channel 3. DMA sends each band of image rows to
+  the IT8951 while the CPU draws the next band.
+
+### New FPGA IP: Embedded Block RAM and SB_MAC16 DSP Blocks
+
+The FFT needs far more storage and multiplies than a lab design. The iCE40 UP5K
+has 30 blocks of 4 kbit embedded block RAM (EBR) and 8 SB_MAC16 DSP blocks.
+The ring buffer and FFT memories are written so that Radiant maps them to EBR
+(registered reads, one read and one write port), and the butterfly's complex
+multiply maps to 4 of the DSP blocks. The [FPGA Design](fpga-design.qmd#fft)
+page explains how the FFT is arranged to work with single-port synchronous RAM.
 
 ## Schematics
 
-::: {.callout-warning title="To do"}
-Add complete, computer-drawn schematics for the system.
+### Full System Schematic
+
+::: {.column-page}
+![Figure 1: Every connection in the final system. Pins are from the FPGA's constraint file (`fpga/Radiant/AVIPEe155/AVIPEe155.pdc`) and the MCU's `mcu/src/config.h`. The FPGA's SPI outputs reach the MCU through dev board DIP switch SW7 instead of jumper wires.](images/system-schematic.svg){fig-alt="Wiring schematic. The SPH0645 breakout's 3V pin goes to +3.3 V on adapter J3-2, and GND and SEL go to ground. The FPGA on the UPduino v3.1 drives bclk on P11 (J1-4) and ws on P6 (J1-5) to the microphone and reads sd on P48 (J1-7). The FPGA's spi_sck on P21, spi_mosi on P10 and spi_cs_b on P25 pass through three closed switches of dev board DIP switch SW7 to MCU pins PB3 (SPI3_SCK), PB5 (SPI3_MOSI) and PA9 (cs_b, EXTI9). PB4 is driven low as a shield. P44 fft_busy goes to a scope test point on J3-15 and P34 reset_b goes to push button SW0. The MCU connects to the e-paper HAT's 40-pin header: PA5 SPI1_SCK to pin 23 SCLK, PA12 SPI1_MOSI to pin 19 MOSI, pin 21 MISO to PA11 SPI1_MISO, PA8 to pin 24 CS, pin 18 HRDY to PB0, PB1 to pin 11 RST, +5V to pin 2 and GND to pin 6."}
+:::
+
+Figure 1 shows the full wiring. The FPGA to MCU link first went through the
+breadboard adapter's ribbon cable and jumper wires. Over that path `sck` rang
+enough that the MCU counted some bits twice. Routing the three signals through
+SW7 on the dev board, and driving the unused PB4 low so it acts as a ground
+between `sck` and `mosi` in the ribbon cable, fixed it.
+
+::: {.callout-warning title="TODO (Gabe/Katie): check the schematic against the build"}
+Check every wire on the real board against Figure 1, including that only the
+PB3-P21, PB5-P10 and PA9-P25 positions of SW7 are on, and fix the figure if
+anything differs.
+:::
+
+### Breadboard
+
+::: {.callout-warning title="TODO (Gabe/Katie): breadboard photo"}
+Add a labeled photo of the wired breadboard and dev board (microphone, adapter,
+SW7 settings, cable to the HAT) as `docs/images/photos/breadboard.jpg`.
 :::
 
 ## Bill of Materials
 
-::: {.callout-warning title="To do"}
-Fill in every part used. Write "stockroom" as the price for parts that came from
-the stockroom.
+| Item | Part Number | Vendor | Quantity | Unit Price | Total Price |
+|---|---|---|---|---|---|
+| I2S MEMS microphone breakout | SPH0645LM4H-B ([Adafruit 3421](https://www.adafruit.com/product/3421)) | Adafruit | 1 | \$6.95 | \$6.95 |
+| 6inch HD e-Paper HAT, IT8951 controller | [6inch HD e-Paper HAT](https://www.waveshare.com/6inch-HD-e-Paper-HAT.htm) | Waveshare | 1 | \$113.99 | \$113.99 |
+| E155 development board with UPduino v3.1 (iCE40 UP5K) and NUCLEO-L432KC | | Course kit | 1 | Course kit | Course kit |
+| E155 breadboard adapter, ribbon cable, breadboard, jumper wires | | Stockroom | 1 set | Stockroom | Stockroom |
+| **Total** | | | | | **\$120.94** |
+
+: Bill of materials (list prices from the proposal) {.striped}
+
+::: {.callout-warning title="TODO (Gabe/Katie): final BOM"}
+Update the table with the prices actually paid (with shipping and tax), the
+number of microphones bought (the midpoint mentions a spare), and any other
+parts in the final build, such as the HAT cable, a stand, or an enclosure.
 :::
-
-| Item | Part Number | Quantity | Unit Price | Total Price |
-|---|---|---|---|---|
-|  |  |  |  |  |
-| **Total** |  |  |  |  |
-
-: Bill of materials {.striped}
 
 ## Source Code
 
-All HDL and firmware for this project is in the [AVIPEe155 GitHub
+All HDL and firmware is in the [AVIPEe155 GitHub
 repository](https://github.com/GabeAlencar/AVIPEe155). The
-[README](https://github.com/GabeAlencar/AVIPEe155#readme) describes where to find
+[README](https://github.com/GabeAlencar/AVIPEe155#readme) lists where to find
 things.
+
+| Folder | Contents |
+|---|---|
+| `fpga/src/` | SystemVerilog for the FPGA, top level `fpga_top.sv` |
+| `fpga/sim/` | Testbenches for each module |
+| `fpga/Radiant/` | Lattice Radiant project and pin constraints (`AVIPEe155.pdc`) |
+| `fpga/model/` | Python models and notebooks: the bit-exact FFT model, live FFT viewer, and hardware captures |
+| `mcu/src/` | MCU firmware: frame receive, spectrum, spectrogram, plot, and IT8951 driver |
+| `mcu/lib/` | E155 lab libraries (GPIO, RCC, FLASH) |
+| `mcu/segger/` | SEGGER Embedded Studio project |
+| `mcu/test/` | PC builds of the drawing code that write the screen image to a file |
+| `docs/` | Quarto source for this website |
+
+: Repository layout
+
+::: {.callout-warning title="TODO (Gabe/Katie): merge branches and update links"}
+Merge `fix-sweep-hang` (latest MCU firmware, builds on `mcu-display`, not yet
+pushed), `fpga-simplified-final` (final FFT with `parity_steer.sv` in the
+`.rdf`, `.pdc` on P21, P10, P25) and `fpga-spi-only` (UART removed) into
+`main`. Then change the `mcu-display` links on [MCU Design](mcu-design.qmd) to
+`main` and update the READMEs (the root one still says `fpga/Lattice` and
+`mcu/Segger`).
+:::

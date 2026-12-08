@@ -4,9 +4,14 @@ subtitle: "AVIPE (Adaptive Voice-Integrated Picture Ecosystem)"
 author:
   - Gabe Alencar
   - Katie Latvakoski
-aliases:
-  - index.html
 ---
+
+::: {.callout-note}
+This is the proposal as submitted. Some details changed during the build: the
+FPGA became the SPI master at 3 MHz with no READY line, and the display shows a
+sweeping spectrogram instead of a bar graph. The [MCU Design](mcu-design.qmd)
+and [Results](results.qmd) pages describe the final system.
+:::
 
 ## Project Description and Overview
 

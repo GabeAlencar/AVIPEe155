@@ -2,7 +2,8 @@
 # Pins come from the E155 FA23 v4 dev board and breadboard adapter schematics.
 # Names in the comments are the adapter sheet's (P##) and header positions
 # (J1/J3); SW0, D6 and D7 are on the dev board.
-# Keep DIP switch SW7 off: it ties MCU pins to P10, P12, P20, P21, P23, P25-27.
+# DIP switch SW7 ties MCU pins to P10, P12, P20, P21, P23, P25-27: turn on
+# only the three FFT-output switches below.
 # clk comes from the internal HSOSC, so it has no pin.
 
 # SPH0645 microphone. Power it from J3-2 (+3V3) and J3-1 (GND): J1 has only
@@ -23,4 +24,3 @@ ldc_set_location -site {21} [get_ports spi_sck]   ;# P21 -> SW7 -> MCU PB3
 ldc_set_location -site {10} [get_ports spi_mosi]  ;# P10 -> SW7 -> MCU PB5
 ldc_set_location -site {25} [get_ports spi_cs_b]  ;# P25 -> SW7 -> MCU PA9
 ldc_set_location -site {44} [get_ports fft_busy]  ;# P44, J3-15
-

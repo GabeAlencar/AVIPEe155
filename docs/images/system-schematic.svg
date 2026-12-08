@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 680" role="img" aria-labelledby="sch-title" font-family="Helvetica, Arial, sans-serif">
+  <title id="sch-title">AVIPE full system wiring schematic</title>
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0.6 L7.6,4 L0,7.4 z" fill="#2b3644"/>
+    </marker>
+    <style>
+      .part { fill: #ffffff; stroke: #2b3644; stroke-width: 1.8; }
+      .ext  { fill: #fdf1e0; stroke: #d9831f; stroke-width: 1.8; }
+      .fpga { fill: #eaf2fc; stroke: #2780e3; stroke-width: 1.8; }
+      .mcu  { fill: #e8f6ee; stroke: #2a9d5c; stroke-width: 1.8; }
+      .sw   { fill: #f4f4f4; stroke: #5b6b7c; stroke-width: 1.4; stroke-dasharray: 5 3; }
+      .w    { stroke: #2b3644; stroke-width: 1.6; fill: none; }
+      .wa   { stroke: #2b3644; stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      .pwr  { stroke: #b23b3b; stroke-width: 1.6; fill: none; }
+      .gnd  { stroke: #2b3644; stroke-width: 1.6; fill: none; }
+      .title { font-size: 16px; font-weight: 700; fill: #17202b; text-anchor: middle; }
+      .sub   { font-size: 12px; fill: #46535f; text-anchor: middle; }
+      .pinl  { font-size: 12px; fill: #17202b; text-anchor: start; }
+      .pinr  { font-size: 12px; fill: #17202b; text-anchor: end; }
+      .net   { font-size: 11px; font-family: Menlo, Consolas, monospace; fill: #1558a8; text-anchor: middle; }
+      .note  { font-size: 11px; fill: #46535f; }
+      .rail  { font-size: 11.5px; fill: #b23b3b; }
+      .tb    { font-size: 12px; fill: #17202b; }
+      .tbh   { font-size: 14px; font-weight: 700; fill: #17202b; }
+    </style>
+  </defs>
+
+  <!-- ===================== SPH0645 microphone breakout ===================== -->
+  <rect class="ext" x="30" y="90" width="150" height="250" rx="6"/>
+  <text class="title" x="105" y="116">SPH0645</text>
+  <text class="sub" x="105" y="132">I2S MEMS mic breakout</text>
+  <text class="note" x="105" y="332" text-anchor="middle">SEL = GND: left channel</text>
+  <text class="pinr" x="172" y="164">3V</text>
+  <text class="pinr" x="172" y="189">GND</text>
+  <text class="pinr" x="172" y="214">SEL</text>
+  <text class="pinr" x="172" y="269">BCLK</text>
+  <text class="pinr" x="172" y="294">LRCL</text>
+  <text class="pinr" x="172" y="319">DOUT</text>
+
+  <!-- mic power: 3V to +3.3 V, GND and SEL to ground -->
+  <path class="pwr" d="M180,160 L222,160 L222,140"/>
+  <path class="pwr" d="M212,140 L232,140"/>
+  <text class="rail" x="238" y="136">+3.3 V (adapter J3-2)</text>
+  <path class="gnd" d="M180,185 L212,185 M180,210 L212,210 M212,185 L212,222"/>
+  <path class="gnd" d="M200,222 L224,222 M204,227 L220,227 M208,232 L216,232"/>
+  <text class="note" x="228" y="232">GND (J3-1)</text>
+
+  <!-- ===================== UPduino / FPGA ===================== -->
+  <rect class="fpga" x="360" y="60" width="210" height="470" rx="6"/>
+  <text class="title" x="465" y="86">UPduino v3.1</text>
+  <text class="sub" x="465" y="102">iCE40 UP5K-SG48 FPGA</text>
+  <text class="sub" x="465" y="117">on the E155 dev board</text>
+  <!-- left pins -->
+  <text class="pinl" x="368" y="269">P11 bclk</text>
+  <text class="pinl" x="368" y="294">P6 ws</text>
+  <text class="pinl" x="368" y="319">P48 sd</text>
+  <!-- right pins -->
+  <text class="pinr" x="562" y="174">spi_sck P21</text>
+  <text class="pinr" x="562" y="204">spi_mosi P10</text>
+  <text class="pinr" x="562" y="234">spi_cs_b P25</text>
+  <text class="pinl" x="368" y="379">P44 fft_busy</text>
+  <text class="pinl" x="368" y="419">P34 reset_b</text>
+
+  <!-- I2S wires: FPGA drives bclk and ws, mic drives sd -->
+  <path class="wa" d="M360,265 L182,265"/>
+  <text class="net" x="270" y="259">bclk 3 MHz (J1-4)</text>
+  <path class="wa" d="M360,290 L182,290"/>
+  <text class="net" x="270" y="284">ws 46.9 kHz (J1-5)</text>
+  <path class="wa" d="M180,315 L358,315"/>
+  <text class="net" x="270" y="309">sd (J1-7)</text>
+
+  <!-- test and debug pins -->
+  <path class="w" d="M360,375 L334,375"/>
+  <circle cx="330" cy="375" r="4" fill="none" stroke="#2b3644" stroke-width="1.6"/>
+  <text class="note" x="320" y="372" text-anchor="end">J3-15 scope test point</text>
+  <text class="note" x="320" y="385" text-anchor="end">(high while the FFT runs)</text>
+  <path class="w" d="M360,415 L330,415"/>
+  <text class="note" x="322" y="412" text-anchor="end">dev board push button SW0 to GND,</text>
+  <text class="note" x="322" y="425" text-anchor="end">internal pull-up (active-low reset)</text>
+
+  <!-- ===================== SW7 ===================== -->
+  <rect class="sw" x="620" y="150" width="90" height="100" rx="4"/>
+  <text class="title" x="665" y="142" style="font-size:13px">SW7</text>
+  <text class="sub" x="665" y="268">dev board DIP switch:</text>
+  <text class="sub" x="665" y="282">only these 3 on</text>
+  <!-- switch symbols -->
+  <g class="w">
+    <path d="M570,170 L640,170 M640,170 L688,160 M690,170 L790,170"/>
+    <path d="M570,200 L640,200 M640,200 L688,190 M690,200 L790,200"/>
+    <path d="M570,230 L640,230 M640,230 L688,220 M690,230 L790,230"/>
+  </g>
+  <circle cx="640" cy="170" r="2.5" fill="#2b3644"/><circle cx="690" cy="170" r="2.5" fill="#2b3644"/>
+  <circle cx="640" cy="200" r="2.5" fill="#2b3644"/><circle cx="690" cy="200" r="2.5" fill="#2b3644"/>
+  <circle cx="640" cy="230" r="2.5" fill="#2b3644"/><circle cx="690" cy="230" r="2.5" fill="#2b3644"/>
+  <path class="wa" d="M770,170 L788,170"/>
+  <path class="wa" d="M770,200 L788,200"/>
+  <path class="wa" d="M770,230 L788,230"/>
+  <text class="net" x="740" y="164">sck 3 MHz</text>
+  <text class="net" x="740" y="194">mosi</text>
+  <text class="net" x="740" y="224">cs_b</text>
+
+  <!-- ===================== STM32L432KC ===================== -->
+  <rect class="mcu" x="790" y="60" width="260" height="470" rx="6"/>
+  <text class="title" x="920" y="86">NUCLEO-L432KC</text>
+  <text class="sub" x="920" y="102">STM32L432KC MCU, 80 MHz</text>
+  <text class="sub" x="920" y="117">on the E155 dev board</text>
+  <!-- left pins -->
+  <text class="pinl" x="798" y="174">PB3 SPI3_SCK</text>
+  <text class="pinl" x="798" y="204">PB5 SPI3_MOSI</text>
+  <text class="pinl" x="798" y="234">PA9 cs_b (EXTI9)</text>
+  <text class="pinl" x="798" y="264">PB4 driven low</text>
+  <text class="note" x="798" y="279">(shield between sck</text>
+  <text class="note" x="798" y="292">and mosi on the ribbon)</text>
+  <!-- right pins -->
+  <text class="pinr" x="1042" y="174">SPI1_SCK PA5</text>
+  <text class="pinr" x="1042" y="204">SPI1_MOSI PA12</text>
+  <text class="pinr" x="1042" y="234">SPI1_MISO PA11</text>
+  <text class="pinr" x="1042" y="264">CS (GPIO) PA8</text>
+  <text class="pinr" x="1042" y="294">HRDY (GPIO) PB0</text>
+  <text class="pinr" x="1042" y="324">RST (GPIO) PB1</text>
+  <text class="pinr" x="1042" y="384">+5V</text>
+  <text class="pinr" x="1042" y="414">GND</text>
+
+  <!-- ===================== Waveshare HAT ===================== -->
+  <rect class="ext" x="1140" y="60" width="170" height="400" rx="6"/>
+  <text class="title" x="1225" y="86">6inch HD</text>
+  <text class="title" x="1225" y="104">e-Paper HAT</text>
+  <text class="sub" x="1225" y="120">IT8951 controller</text>
+  <text class="pinl" x="1148" y="174">23 SCLK</text>
+  <text class="pinl" x="1148" y="204">19 MOSI</text>
+  <text class="pinl" x="1148" y="234">21 MISO</text>
+  <text class="pinl" x="1148" y="264">24 CS</text>
+  <text class="pinl" x="1148" y="294">18 HRDY</text>
+  <text class="pinl" x="1148" y="324">11 RST</text>
+  <text class="pinl" x="1148" y="384">2 5V</text>
+  <text class="pinl" x="1148" y="414">6 GND</text>
+  <text class="sub" x="1225" y="440">interface switch: SPI</text>
+  <text class="sub" x="1225" y="454">FPC to the 1448 x 1072 panel</text>
+
+  <!-- MCU to HAT wires (pin numbers are the HAT's 40-pin header) -->
+  <path class="wa" d="M1050,170 L1138,170"/>
+  <path class="wa" d="M1050,200 L1138,200"/>
+  <path class="wa" d="M1140,230 L1052,230"/>
+  <path class="wa" d="M1050,260 L1138,260"/>
+  <path class="wa" d="M1140,290 L1052,290"/>
+  <path class="wa" d="M1050,320 L1138,320"/>
+  <path class="pwr" d="M1050,380 L1140,380"/>
+  <path class="gnd" d="M1050,410 L1140,410"/>
+  <text class="net" x="1095" y="164">sclk</text>
+  <text class="net" x="1095" y="194">mosi</text>
+  <text class="net" x="1095" y="224">miso</text>
+  <text class="net" x="1095" y="254">cs</text>
+  <text class="net" x="1095" y="284">hrdy</text>
+  <text class="net" x="1095" y="314">rst</text>
+  <text class="rail" x="1082" y="374">+5 V</text>
+  <text class="note" x="1082" y="404">GND</text>
+  <text class="note" x="790" y="552">MCU SPI1 at 5 MHz, mode 0, 16-bit words</text>
+  <text class="note" x="790" y="566">adapter pins: PA5 J1-17, PA12 J3-10, PA11 J3-6,</text>
+  <text class="note" x="790" y="580">PA8 J1-14, PB0 J1-11, PB1 J3-8, +5V J1-19, GND J1-18</text>
+
+  <!-- ===================== title block ===================== -->
+  <rect x="30" y="600" width="560" height="62" fill="#ffffff" stroke="#2b3644" stroke-width="1.2"/>
+  <text class="tbh" x="42" y="622">AVIPE: Full System Schematic</text>
+  <text class="tb" x="42" y="640">Gabe Alencar and Katie Latvakoski, E155 Fall 2026</text>
+  <text class="tb" x="42" y="656">Pins from fpga/Radiant/AVIPEe155/AVIPEe155.pdc and mcu/src/config.h (mcu-display branch)</text>
+  <text class="note" x="610" y="622">Arrows point from the driver to the receiver.</text>
+  <text class="note" x="610" y="638">Leave adapter J3-9 (PB7) unconnected: the Nucleo ties it to PA5.</text>
+  <text class="note" x="610" y="654">Mic power comes from J3: J1 has only +5V and VIN.</text>
+</svg>
