@@ -1,10 +1,10 @@
-// Top level 16-bit 512-point FFT test (Katie). Writes test_out.txt and stages.txt.
+// Top level 16-bit 512-point FFT test. (Katie)
 // loads input from          test_in.mem,
 // compares output to        gt_test_out.mem,
 // writes computed output to test_out.mem.
 `timescale 1ns/1ps
 module fft_testbench
-  #(parameter width=16, M=9)();
+  #(parameter width=16, M=9,STAGE_SHIFT=1)();
    
    logic clk;
    logic start, load, done, reset;
@@ -21,7 +21,7 @@ module fft_testbench
   localparam RAM_LAT = 1;    // same value as in fft mod
    integer             f; // file pointer
 
-   fft #(width, M) dut(clk, reset, start, load, rd_adr, rd, wd, done);
+   fft #(width, M,  STAGE_SHIFT) dut(clk, reset, start, load, rd_adr, rd, wd, done);
 
    // ---- per-level memory dump (new) ----
    integer fd, a;
@@ -46,10 +46,10 @@ module fft_testbench
    // start of test: load `input_data`, `expected_out`, open output file, reset fft module.
    initial
      begin
-	$readmemh("...\AVIPEe155\fpga\sim\test_in.memh", input_data);     // CHANGE FILEPATH IF NEED
-	$readmemh("...\AVIPEe155\fpga\sim\gt_test_out.memh", expected_out);  //CHANGE FILEPATH IF NEED
-        f = $fopen("...\AVIPEe155\fpga\sim\test_out.txt", "w"); // write computed values.
-        fd = $fopen("...\AVIPEe155\fpga\sim\stages.txt", "w");         
+	$readmemh("test_in.mem", input_data);
+	$readmemh("gt_test_out.mem", expected_out);
+        f = $fopen("test_out.txt", "w"); // write computed values.
+        fd = $fopen("stages.txt", "w");         
 	idx=0; reset=1; #40; reset=0;
      end	
 

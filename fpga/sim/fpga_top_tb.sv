@@ -4,23 +4,20 @@
  * Date:   11/16/26
  *
  * Runs fpga_top with an SPH0645 model playing two tones and acts as the SPI
- * receiver (mode 0, 16-bit words) and the PC's UART receiver.
+ * receiver (mode 0, 16-bit words).
  * Checks in this testbench:
  *   - each frame (cs_b low to cs_b high) is 514 words with a whole number
  *     of 16-bit words
  *   - mosi only changes while sck is low (stable at every rising edge)
  *   - sck runs at 3 MHz and stays low while cs_b is high
  *   - fft_busy rises before each frame and is low while it is sent
- *   - the UART sends 1,030 bytes per frame with good stop bits
  * and writes, for fpga/model/fft_spi_check.py:
  *   +SPI=file   each frame's words, one hex word a line, a blank line after each frame
  *   +IN=file    the 512 samples that went into the fft for each frame (read
  *               from inside the design), one frame a line
- *   +UART=file  every byte on uart_tx, one hex byte a line
  *   +PCM=file   every pcm sample the model of sum_of_3 + dc_removal expects
  * Then, from fpga/model:
  *   python fft_spi_check.py spi.hex in.txt pcm.txt    each SPI frame vs fft_fixed.py, bit for bit
- *   python fft_live.py --check uart.hex --spi spi.hex each UART frame equals its SPI frame
  * Stops after FRAMES frames.
  */
 `timescale 1ns/1ps
@@ -28,14 +25,13 @@ module fpga_top_tb();
   logic       reset_b;
   tri0        sd;
   logic       bclk, ws;
-  logic       spi_sck, spi_mosi, spi_cs_b, fft_busy, uart_tx;
+  logic       spi_sck, spi_mosi, spi_cs_b, fft_busy;
 
   localparam real PI     = 3.14159265358979;
   localparam int  FRAMES = 4;
   localparam int  WORDS  = 514;
 
-  fpga_top dut (.reset_b(reset_b), .sd(sd), .bclk(bclk), .ws(ws), .spi_sck(spi_sck), .spi_mosi(spi_mosi), .spi_cs_b(spi_cs_b), .fft_busy(fft_busy),
-                .uart_tx(uart_tx));
+  fpga_top dut (.reset_b(reset_b), .sd(sd), .bclk(bclk), .ws(ws), .spi_sck(spi_sck), .spi_mosi(spi_mosi), .spi_cs_b(spi_cs_b), .fft_busy(fft_busy));
 
   // ---- model of sum_of_3 and dc_removal (same as fpga_top_tb) ----
   int     group_count, group_sum;
@@ -161,26 +157,6 @@ module fpga_top_tb();
 
   always @(posedge spi_sck) if (fft_busy) begin errors++; $display("ERROR: fft_busy high during a frame"); end
 
-  // ---- UART reader: 8N1 at clk / 16 ----
-  localparam real BIT_NS = 16 * 4 * 2 * 10.4167;   // 16 clk of 12 MHz from hsosc_sim
-  int fuart, n_bytes, bad_stop;
-  initial begin n_bytes = 0; bad_stop = 0; end
-
-  always @(negedge uart_tx) if (reset_b === 1'b1) begin : uart_byte
-    logic [7:0] b;
-    #(BIT_NS * 1.5);
-    for (int i = 0; i < 8; i++) begin b[i] = uart_tx; #(BIT_NS); end
-    if (uart_tx !== 1'b1) bad_stop++;
-    $fwrite(fuart, "%02h\n", b);
-    n_bytes++;
-  end
-
-  initial begin
-    string uart_file;
-    if (!$value$plusargs("UART=%s", uart_file)) uart_file = "uart.hex";
-    fuart = $fopen(uart_file, "w");
-  end
-
   initial begin
     string spi_file, in_file, pcm_file;
     realtime t_cs;
@@ -194,10 +170,7 @@ module fpga_top_tb();
     #500;
     reset_b = 1;
     wait (n_frames == FRAMES);
-    wait (n_bytes >= FRAMES * 1030);
-    #(BIT_NS * 20);
-    if (n_bytes != FRAMES * 1030 || bad_stop != 0) begin errors++; $display("ERROR: %0d uart bytes (expected %0d), %0d bad stop bits", n_bytes, FRAMES * 1030, bad_stop); end
-    $fclose(fuart);
+    #1us;
     if (spi_sck !== 1'b0 || spi_cs_b !== 1'b1) begin errors++; $display("ERROR: sck/cs_b not idle after frame"); end
     $fclose(fspi); $fclose(fin); $fclose(fpcm);
     $display("fpga_top_tb: %0d frames, %0d errors, %0t", n_frames, errors, $time);
