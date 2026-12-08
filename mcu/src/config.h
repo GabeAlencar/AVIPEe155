@@ -67,7 +67,7 @@
 #define FS_HZ       15669.7f    // measured sample rate (same as fft_live.py)
 #define FFT_N       512
 #define BINS        256
-#define USE_HAMMING 0           // 1 applies the Hamming window to the bins
+#define USE_HAMMING 1           // 1 applies the Hamming window to the bins
 
 // 1 draws a sweeping spectrogram (spectrogram.h); 0 draws the spectrum plot.
 #define SPECTROGRAM 1

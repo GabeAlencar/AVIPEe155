@@ -28,9 +28,15 @@
 #define FRAME_RATE    (FS_HZ / 312.0f)      // a new frame every 312 samples
 #define SWEEP_FRAMES  ((int)(SWEEP_SECONDS * FRAME_RATE + 0.5f))
 
-// Loudness range mapped from white to black.
+// Loudness range mapped from white to black. The Hamming window lowers a tone
+// by 5.4 dB (its gain is 0.54), so the range moves down with it.
+#if USE_HAMMING
+#define SG_DB_MIN    (-72.0f)
+#define SG_DB_MAX    (-29.5f)
+#else
 #define SG_DB_MIN    (-67.0f)
 #define SG_DB_MAX    (-24.5f)
+#endif
 
 #define SG_CURSOR_W  8                      // scan line width
 #define SG_GAP_W     28                     // cleared ahead of the scan line

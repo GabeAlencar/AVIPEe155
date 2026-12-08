@@ -51,6 +51,18 @@ void spectrogram_push(const uint16_t *words) {
     const int16_t *x = (const int16_t *)&words[2];
     for (int k = 0; k < BINS; k++) {
         float re = x[2 * k], im = x[2 * k + 1];
+#if USE_HAMMING
+        // Hamming window applied to the bins (same as windowing the samples):
+        //   Xw[k] = 0.54 X[k] - 0.23 (X[k-1] + X[k+1])
+        // X[-1] is conj(X[1]) for real input. X[256] is not sent; it is taken
+        // as 0, which only changes the last bin.
+        float lre = (k > 0) ? x[2 * (k - 1)]     : x[2];
+        float lim = (k > 0) ? x[2 * (k - 1) + 1] : -x[3];
+        float rre = (k < BINS - 1) ? x[2 * (k + 1)]     : 0.0f;
+        float rim = (k < BINS - 1) ? x[2 * (k + 1) + 1] : 0.0f;
+        re = 0.54f * re - 0.23f * (lre + rre);
+        im = 0.54f * im - 0.23f * (lim + rim);
+#endif
         float p = re * re + im * im;
         float db = 10.0f * log10f(p + 0.25f) - FULL_SCALE_DB;
         float t = (db - SG_DB_MIN) * (255.0f / (SG_DB_MAX - SG_DB_MIN));
