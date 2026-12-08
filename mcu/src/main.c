@@ -5,10 +5,8 @@
 // AVIPE display MCU: receives FFT frames from the FPGA on SPI3 and draws
 // them on the 6-inch e-paper display as a sweeping spectrogram. Frames are
 // received in the background (cs_b interrupt + DMA), and the main loop draws
-// the strip at the scan line every SG_STEP_US. The bring-up screens in
-// config.h (SHOW_IMAGE, TEST_SCREEN_ONLY) draw one screen at boot and stop.
-//
-// printf goes to the SEGGER Embedded Studio debug terminal (RTT).
+// the strip at the scan line every SG_STEP_US. TEST_SCREEN_ONLY in config.h
+// draws a test screen at boot instead.
 
 #include <stdio.h>
 #include "STM32L432KC.h"
@@ -19,9 +17,7 @@
 #include "spectrogram.h"
 #include "timing.h"
 
-// Safety net: if the e-paper controller stops answering (a draw timed out),
-// reset the MCU. Boot pulses the controller's RST and redraws the screen, the
-// same as pressing reset by hand.
+// If the e-paper controller stops answering, reset the MCU.
 static void restart(const char *why) {
     printf("IT8951 timed out (%s), restarting\n", why);
     NVIC_SystemReset();
@@ -87,18 +83,14 @@ int main(void) {
     if (!it8951_init(&info)) {
         printf("IT8951 timed out: check power, wiring, the SPI switch, and HRDY\n");
         delay_ms(1000);
-        NVIC_SystemReset();     // try again rather than stay stuck
+        NVIC_SystemReset();     // try again
     }
     // the default SEGGER printf has no long or width support, so keep to plain %u %x %s
     printf("IT8951 %u x %u, buffer 0x%x, VCOM -%u mV\n", (unsigned)info.width, (unsigned)info.height,
            (unsigned)info.img_buf_addr, (unsigned)info.vcom_mv);
     printf("FW %s, LUT %s\n", info.fw_version, info.lut_version);
 
-#if SHOW_IMAGE
-    if (!it8951_draw(plot_render_image_band, EPD_MODE_GC16)) restart("image");
-    printf("image drawn\n");
-    while (1);
-#elif TEST_SCREEN_ONLY
+#if TEST_SCREEN_ONLY
     uint32_t t = micros();
     if (!it8951_draw(plot_render_test_band, EPD_MODE_GC16)) restart("test screen");
     printf("test screen drawn in %u ms\n", (unsigned)((micros() - t) / 1000));

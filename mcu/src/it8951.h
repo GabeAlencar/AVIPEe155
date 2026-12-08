@@ -24,10 +24,6 @@ typedef void (*band_fn)(uint8_t *buf, int y0, int rows);
 
 // Reset, read the panel info, set VCOM, clear the screen. Returns 0 on a timeout.
 int  it8951_init(it8951_info_t *info);
-// Pulse RST, wait for the controller to boot (about 1.9 s), and read the panel
-// info and VCOM. The first half of it8951_init; the screen is left as it is.
-// Returns 0 on a timeout.
-int  it8951_reset(it8951_info_t *info);
 
 // Draw the whole IMG_W x IMG_H image, one band at a time, and show it with
 // the given waveform mode (EPD_MODE_*). Returns 0 on a timeout.
@@ -37,15 +33,9 @@ int  it8951_draw(band_fn draw_band, int mode);
 // draw_band gets panel rows and fills them w / 8 bytes per row.
 int  it8951_draw_area(int x, int y, int w, int h, band_fn draw_band, int mode);
 
-// Same with flags. NO_WAIT_BEFORE starts without waiting for running updates
-// (only for an area that does not overlap them); NO_WAIT_AFTER returns as
-// soon as the update starts. Separate areas do not always refresh at the same
-// time: the next call may still wait until the running update ends.
-#define IT8951_NO_WAIT_BEFORE 1
+// Same with flags. NO_WAIT_AFTER returns as soon as the update starts; the
+// next call waits for it to finish.
 #define IT8951_NO_WAIT_AFTER  2
 int  it8951_draw_area_flags(int x, int y, int w, int h, band_fn draw_band, int mode, int flags);
-
-// 1 while the panel is still updating.
-int  it8951_busy(void);
 
 #endif

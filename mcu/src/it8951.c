@@ -73,8 +73,6 @@ static void spi_init(void) {
     digitalWrite(EPD_RST, 1);
     pinMode(EPD_RST, GPIO_OUTPUT);
     pinMode(EPD_HRDY, GPIO_INPUT);
-    // pull-down so HRDY reads "not ready" if the HAT is unplugged; the waits
-    // then time out instead of reading a floating pin
     pinResistor(EPD_HRDY, GPIO_PULL_DOWN);
 
     // master, mode 0, MSB first, software NSS held high, 16-bit words
@@ -186,9 +184,8 @@ static void dma_wait(void) {
     spi_finish();
 }
 
-// ---- public ----
-
-int it8951_busy(void) {
+// 1 while the panel is still updating
+static int it8951_busy(void) {
     return read_reg(REG_LUTAFSR) != 0;
 }
 
@@ -198,13 +195,15 @@ static void wait_display_done(void) {
         if (micros() - start > HRDY_TIMEOUT_US) { timed_out = 1; return; }
 }
 
+// ---- drawing ----
+
 int it8951_draw_area_flags(int x, int y, int w, int h, band_fn draw_band, int mode, int flags) {
     static uint8_t bufs[2][BAND_ROWS * ROW_BYTES];
     const int stride = w / 8;                               // bytes per row
     const int rows = (BAND_ROWS * ROW_BYTES) / stride;     // rows per band
     timed_out = 0;
 
-    if (!(flags & IT8951_NO_WAIT_BEFORE)) wait_display_done();
+    wait_display_done();
 
     // where to load, then the load area: 8-bpp pixels that each hold 8 real ones
     write_reg(REG_LISAR + 2, (uint16_t)(img_addr >> 16));
@@ -256,6 +255,8 @@ int it8951_draw(band_fn draw_band, int mode) {
     return it8951_draw_area(0, 0, IMG_W, IMG_H, draw_band, mode);
 }
 
+// ---- start-up ----
+
 static void blank_band(uint8_t *buf, int y0, int rows) {
     (void)y0;
     memset(buf, 0, (size_t)rows * ROW_BYTES);
@@ -270,7 +271,7 @@ static void words_to_str(const uint16_t *w, char *s) {
 }
 
 // Hardware reset and restart of the controller, without drawing anything.
-int it8951_reset(it8951_info_t *info) {
+static int it8951_reset(it8951_info_t *info) {
     uint16_t dev[20];
     timed_out = 0;
 

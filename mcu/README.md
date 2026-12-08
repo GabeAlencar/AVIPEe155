@@ -11,13 +11,13 @@ The MCU receives the FFT frames from the FPGA on SPI3 and draws them on the Wave
 | `src/fpga_link.c` | SPI3 slave receive with DMA2 channel 1, re-armed from the cs_b interrupt (EXTI9) in the gap between frames. |
 | `src/frame.h` | The frame format the FPGA sends. |
 | `src/spectrogram.c` | Turns each frame into one column of loudness levels (in the interrupt, with the Hamming window), keeps the last 128, and draws the strip at the scan line. |
-| `src/plot.c` | Full-screen images 16 rows at a time, because the whole 190 KB image does not fit in the 64 KB SRAM: the spectrogram background (title, axes, grid), the test screen and the `SHOW_IMAGE` picture. |
+| `src/plot.c` | Full-screen images 16 rows at a time, because the whole 190 KB image does not fit in the 64 KB SRAM: the spectrogram background (title, axes, grid) and the test screen. |
 | `src/it8951.c` | IT8951 driver over SPI1, with DMA1 channel 3 for the image data. Draws the next band while DMA sends the current one. |
 | `src/timing.c` | Microsecond clock from TIM2, and `delay_ms`. |
 | `src/font5x7.h` | 5 x 7 font for the labels. |
 | `lib/` | E155 lab libraries (GPIO, RCC, FLASH) from lab 6, with the PLL setup fixed and `pinResistor`, `pinAltFunction` and `pinSpeedHigh` added. |
 | `segger/avipe_display.emProject` | SEGGER Embedded Studio project. |
-| `test/` | PC preview of the spectrogram (`spectro_host.c`, `frame_from_capture.py`), and `make_image.py` for `SHOW_IMAGE`. |
+| `test/` | PC preview of the spectrogram (`spectro_host.c`, `frame_from_capture.py`). |
 
 ## Wiring
 
@@ -42,7 +42,7 @@ Set the HAT's interface switch to SPI. The FPGA's `fft_busy` pin is not needed.
 
 A sweeping spectrogram (`spectrogram.c`). Time runs left to right over `SWEEP_SECONDS` (10 s), frequency bottom to top, loudness as dithered black. Frames are received in the background (cs_b interrupt + DMA), and every `SG_STEP_US` (0.2 s) only the strip at the scan line is redrawn with the fast A2 waveform. The plot has a frequency axis in kHz and a time axis in seconds. After each pass the plot area (not the axes) gets a GC16 clear.
 
-For bring-up, `SHOW_IMAGE` shows a picture made with `test/make_image.py` (the generated `image_data.h` is gitignored), and `TEST_SCREEN_ONLY` shows the bring-up test screen.
+For bring-up, `TEST_SCREEN_ONLY` shows a test screen instead.
 
 ## Display bring-up
 
@@ -50,8 +50,6 @@ For bring-up, `SHOW_IMAGE` shows a picture made with `test/make_image.py` (the g
 2. Set `TEST_SCREEN_ONLY` to 1, build, and run. The debug terminal should print the panel size (1448 x 1072) and the firmware and LUT versions. If it times out, check the 5 V supply, the SPI switch, and HRDY (PB0 has a pull-down, so an unplugged HAT always times out).
 3. The screen should match the test pattern: a border, a diagonal from the top left to the bottom right, "TOP LEFT" and "BOTTOM RIGHT" in those corners, and a ruler with a mark every 8 pixels.
    - Text broken up in 8-pixel groups means the bit order is wrong: flip `EPD_LSB_FIRST`.
-   - Pairs of 8-pixel groups swapped means the byte order is wrong: flip `EPD_SWAP_BYTES`.
-   - Both are guesses from the IT8951 guide and Waveshare's code, so check them first.
 4. Set `TEST_SCREEN_ONLY` back to 0 and connect the FPGA.
 
 Fast updates use A2 (`EPD_MODE_FAST`), a black and white waveform. The spectrogram draws each strip with A2 and clears the plot area with GC16 after each sweep, to remove the ghosting A2 leaves. The log prints how long the updates take.

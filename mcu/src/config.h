@@ -8,12 +8,9 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-// No includes, so the host preview (mcu/test) can use it too. The pin names
-// (PA4, ...) come from STM32L432KC_GPIO.h in the files that use them.
-
 // ---- FPGA link: SPI3 slave, FPGA is the master (spi_frame_tx.sv) ----
 // mode 0, 16-bit words, MSB first, 3 MHz sck, cs_b low for the whole frame.
-// The FPGA pins reach the MCU through dev board DIP switch SW7 (see README).
+// The FPGA pins reach the MCU through dev board DIP switch SW7.
 #define FPGA_SCK    PB3     // SPI3_SCK  AF6  <- FPGA P21 through SW7
 #define FPGA_MOSI   PB5     // SPI3_MOSI AF6  <- FPGA P10 through SW7
 #define FPGA_SPI_AF 6       // alternate function number of SPI3 on PB3 and PB5
@@ -31,26 +28,20 @@
 // SPI1 clock = 80 MHz / 2^(EPD_SPI_BR+1). 3 gives 5 MHz.
 #define EPD_SPI_BR  3
 
-// VCOM in mV, without the minus sign. It is printed on the display's flat
-// cable (for example "VCOM = -1.53V" means 1530). 0 leaves the controller's
-// VCOM as it is; the boot log prints that value.
+// VCOM in mV, without the minus sign.
 #define EPD_VCOM_MV 0
 
-// IT8951 waveform modes (the same numbers for every panel: 0 INIT, 1 DU, 2 GC16;
-// the A2 number depends on the LUT). EPD_MODE_FAST, the fast black/white
-// update, is A2: the spectrogram strips use it. GC16 is slower but clears the
-// ghosting A2 leaves behind: the boot screen and the sweep-end clear use it.
+// IT8951 waveform modes. EPD_MODE_FAST, the fast black/white update, is A2:
+// the spectrogram strips use it. GC16 is slower but clears the ghosting A2
+// leaves behind: the boot screen and the sweep-end clear use it.
 #define EPD_MODE_INIT  0
-#define EPD_MODE_DU    1
 #define EPD_MODE_GC16  2
 #define EPD_MODE_A2    6       // A2 on the M841 LUT this panel reports
 #define EPD_MODE_FAST  EPD_MODE_A2
 
 // 1-bpp packing. If the test screen shows text broken up in 8-pixel groups,
-// flip EPD_LSB_FIRST. If it shows pairs of 8-pixel groups swapped, flip
-// EPD_SWAP_BYTES.
+// flip EPD_LSB_FIRST.
 #define EPD_LSB_FIRST  1
-#define EPD_SWAP_BYTES 0
 
 // ---- image ----
 // 1 turns the image upside down, for the way the panel is mounted.
@@ -67,11 +58,6 @@
 #define FFT_N       512
 #define BINS        256
 #define USE_HAMMING 1           // 1 applies the Hamming window to the bins
-
-// Bring-up screens. Both 0 runs the spectrogram.
-// Set to 1 to show the picture in image_data.h at boot and stop. Make that
-// file with mcu/test/make_image.py.
-#define SHOW_IMAGE 0
 
 // Set to 1 to draw a test screen at boot and stop (display bring-up).
 #define TEST_SCREEN_ONLY 0

@@ -52,7 +52,7 @@ void spectrogram_push(const uint16_t *words) {
     for (int k = 0; k < BINS; k++) {
         float re = x[2 * k], im = x[2 * k + 1];
 #if USE_HAMMING
-        // Hamming window applied to the bins (same as windowing the samples):
+        // Hamming window applied to the bins
         //   Xw[k] = 0.54 X[k] - 0.23 (X[k-1] + X[k+1])
         // X[-1] is conj(X[1]) for real input. X[256] is not sent; it is taken
         // as 0, which only changes the last bin.

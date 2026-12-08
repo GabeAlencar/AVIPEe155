@@ -51,18 +51,6 @@ static void begin_band(uint8_t *buf, int y0, int rows) {
     memset(buf, 0, (size_t)rows * ROW_BYTES);
 }
 
-static void end_band(int rows) {
-#if EPD_SWAP_BYTES
-    for (int i = 0; i < rows * ROW_BYTES; i += 2) {
-        uint8_t t = band[i];
-        band[i] = band[i + 1];
-        band[i + 1] = t;
-    }
-#else
-    (void)rows;
-#endif
-}
-
 // ---- text ----
 static int text_width(const char *s, int scale) {
     int n = (int)strlen(s);
@@ -102,26 +90,7 @@ void plot_render_test_band(uint8_t *buf, int y0, int rows) {
     for (int x = 0; x < IMG_W; x += 8)
         fill_rect(x, 400, 1, (x % 64) ? 30 : 60);
 
-    end_band(rows);
 }
-
-#if SHOW_IMAGE
-#include "image_data.h"     // made by mcu/test/make_image.py (gitignored)
-
-// The picture from image_data.h, centered.
-void plot_render_image_band(uint8_t *buf, int y0, int rows) {
-    begin_band(buf, y0, rows);
-    const int ox = (IMG_W - IMAGE_W) / 2, oy = (IMG_H - IMAGE_H) / 2;
-    const int rb = (IMAGE_W + 7) / 8;
-    for (int y = band_y0; y < band_y1; y++) {
-        int iy = y - oy;
-        if (iy < 0 || iy >= IMAGE_H) continue;
-        for (int ix = 0; ix < IMAGE_W; ix++)
-            if (image_bits[iy * rb + (ix >> 3)] & (0x80 >> (ix & 7))) set_px(ox + ix, y);
-    }
-    end_band(rows);
-}
-#endif
 
 // ---- spectrogram frame: title, axes and labels ----
 #include "spectrogram.h"
@@ -201,5 +170,4 @@ void plot_render_spectro_bg_band(uint8_t *buf, int y0, int rows) {
     const char *title = "AVIPE E155 SPECTROGRAM";
     draw_text((SG_X0 + SG_X1) / 2 - text_width(title, 8) / 2, SG_Y0 - SG_FRAME_T - 30 - 7 * 8, 8, title);
 
-    end_band(rows);
 }
