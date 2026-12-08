@@ -52,8 +52,8 @@ debug USB afterwards caused a brown-out reset, which clears them.
 | The FPGA runs a 512-point FFT every 20 ms on continuous audio | A frame every 312 samples, 19.9 ms at the measured 15,670 Hz sample rate. The FFT runs for 468 µs of each hop (scope) | Met |
 | The FPGA receives audio from the microphone with an I2S receiver | 18-bit samples read at a 3 MHz bit clock; tones played into the mic show up at the right bin (below) | Met |
 | The FPGA sends FFT results to the MCU over SPI | 514-word frame, 2.86 ms with chip select low, 8,224 clocks per frame (scope). The FPGA is the master at 3 MHz with no READY line, a change from the proposal | Met (design changed) |
-| The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | Replaced by a 10 s sweeping spectrogram of 0 to 7.8 kHz with a labeled frequency axis (ticks every 1 kHz), a labeled time axis, and dashed 1 kHz grid lines. A line plot of the newest frame is still available as a build option (`SPECTROGRAM 0`) | Changed |
-| The display shows the peak frequency in Hz | Removed from the spectrogram screen, where the whole spectrum over time is shown instead. The line-plot option still prints the loudest frequency in its title | Changed |
+| The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | Replaced by a 10 s sweeping spectrogram of 0 to 7.8 kHz with a labeled frequency axis (ticks every 1 kHz), a labeled time axis, and dashed 1 kHz grid lines. | Changed |
+| The display shows the peak frequency in Hz | Removed, because the spectrogram shows the whole spectrum over time instead. A peak label was tried, but updating it made the scan line stall | Changed |
 | The display refresh starts within 750 ms of the end of an audio frame | A frame waits 198 ms on average and 219 ms at most before the strip that draws it starts (`micros()` on the board, 280 strips) | Met |
 | A new spectrum is fully drawn within 2 s | A strip is sent in 51 ms and its A2 update finishes within the next 0.2 s step, so new audio is on screen within about 0.45 s. Frames that arrive during the 1.3 s clear at the end of a sweep are not drawn | Met |
 | The MCU writes each image to the display over SPI with DMA in under 1 s | The full-screen image at boot is sent in 316 ms (309 ms calculated). A strip takes 51 ms. The plot-area clear takes 540 ms, because the CPU draws each band of it slower than DMA sends it | Met |
@@ -178,10 +178,9 @@ counts and the slack above.
 
 Each FPGA module has a testbench in `fpga/sim`, and the waveforms are on the
 [FPGA Design](fpga-design.qmd) page under each module. The MCU drawing code was
-tested on a PC with `mcu/test/render_host.c` and `mcu/test/spectro_host.c`,
-which run the same `plot.c`, `spectrum.c` and `spectrogram.c` on frames from a
-hardware capture and write the screen image to a file (see [Other
-Screens](mcu-design.qmd#other-screens)).
+tested on a PC with `mcu/test/spectro_host.c`, which runs the same `plot.c`
+and `spectrogram.c` on frames from a hardware capture and writes the screen
+image to a file.
 
 ## Photos and Video
 

@@ -112,9 +112,14 @@ Bring-up on the real panel needed four settings, all in `config.h`:
 
 In the interrupt,
 [`spectrogram.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/spectrogram.c)
-computes 10·log10(re² + im²) for each of the 256 bins relative to a
-full-scale sine, maps −67 dB to −24.5 dB onto levels 0 to 255, and stores the
-levels in the next slot of the 128-frame ring.
+applies a Hamming window to the bins, computes 10·log10(re² + im²) for each
+of the 256 bins relative to a full-scale sine, maps −72 dB to −29.5 dB onto
+levels 0 to 255, and stores the levels in the next slot of the 128-frame ring.
+The FPGA does not window the samples, so the window is applied in the frequency
+domain, which gives the same result: Xw[k] = 0.54 X[k] − 0.23 (X[k−1] + X[k+1])
+(Lyons, Section 13.3, in [References](references.qmd)). It lowers the side lobes of a tone from −13 dB to −43 dB, so tones
+draw as thin lines, and costs a few µs per frame. A tone reads 5.4 dB lower with
+the window, so the gray range is 5 dB lower than without it.
 
 The screen is titled "AVIPE E155 SPECTROGRAM". The plot is 1216 × 824 pixels,
 as large as the panel allows with room for the labels. Frequency runs from
@@ -149,14 +154,13 @@ Add a photo of a full sweep (whistle or tone sweep) as
 
 ### Other Screens
 
-Setting `SPECTROGRAM` to 0 in `config.h` replaces the spectrogram with a line
-plot of the newest frame's |X[k]| in dB, the same plot as the PC tool
-`fpga/model/fft_live.py`. Figure 3 was made from frame 131 of a live capture by
-running the plot code on a PC (`mcu/test/render_host.c`). `TEST_SCREEN_ONLY` draws a test pattern used to
-check the bit and byte order during bring-up, and `SHOW_IMAGE` shows a picture
-converted with `mcu/test/make_image.py`.
+`TEST_SCREEN_ONLY` in `config.h` draws a test pattern used to check the bit and
+byte order during bring-up, and `SHOW_IMAGE` shows a picture converted with
+`mcu/test/make_image.py`. An earlier version also had a line plot of the newest
+frame's |X[k]| in dB (Figure 3, drawn on a PC from frame 131 of a live capture).
+It was removed from the final code because the board only runs the spectrogram.
 
-![Figure 3: The line-plot screen (`SPECTROGRAM 0`), drawn by `plot.c` and `spectrum.c` on a PC from a real capture. The title shows the loudest frequency, its level, and the frame number. In this quiet frame the loudest bin is 122 Hz at −47.1 dB.](images/mcu/plot_preview.png){width=80% fig-alt="A black and white plot titled PEAK 122 HZ, with -47.1 DB and FRAME 131 at the top right. The y axis is dB from -100 to 0 and the x axis is frequency from 0 to 7.8 kHz with a dotted grid. The curve peaks near 122 Hz at about -47 dB, marked by a dashed line, and the rest of the spectrum sits between about -60 and -90 dB."}
+![Figure 3: The line-plot screen from an earlier version of the firmware, drawn on a PC from a real capture. The title shows the loudest frequency, its level, and the frame number. In this quiet frame the loudest bin is 122 Hz at −47.1 dB.](images/mcu/plot_preview.png){width=80% fig-alt="A black and white plot titled PEAK 122 HZ, with -47.1 DB and FRAME 131 at the top right. The y axis is dB from -100 to 0 and the x axis is frequency from 0 to 7.8 kHz with a dotted grid. The curve peaks near 122 Hz at about -47 dB, marked by a dashed line, and the rest of the spectrum sits between about -60 and -90 dB."}
 
 ### Reset Safety Net
 
@@ -176,12 +180,12 @@ not answer at all. This does not catch the supply-sag freeze described under
 
 | File | What it does |
 |---|---|
-| [`config.h`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/config.h) | Pins, display settings, image size, sample rate, and which screen to show |
+| [`config.h`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/config.h) | Pins, display settings, image size, sample rate, the Hamming window, and the bring-up screens |
 | [`main.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/main.c) | Boot, display init, the spectrogram loop, and the reset when the display stops answering |
-| [`fpga_link.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/fpga_link.c) | SPI3 slave receive with DMA2, aligned to the FPGA's chip select, plus the EXTI interrupt for background receive |
-| [`spectrogram.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/spectrogram.c) | Stores each frame as 256 loudness levels in a ring, plans each strip, and draws it with dithering |
-| [`spectrum.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/spectrum.c) | dB magnitude and peak of one frame for the line-plot screen, with an optional Hamming window |
-| [`plot.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/plot.c) | The spectrogram's title, axes and labels, the line-plot screen, and the bring-up test screen, drawn one band of rows at a time |
+| [`fpga_link.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/fpga_link.c) | SPI3 slave receive with DMA2, re-armed from the chip select interrupt (EXTI9) between frames |
+| [`frame.h`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/frame.h) | The frame format the FPGA sends |
+| [`spectrogram.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/spectrogram.c) | Windows each frame and stores it as 256 loudness levels in a ring, plans each strip, and draws it with dithering |
+| [`plot.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/plot.c) | The spectrogram's title, axes and labels, and the bring-up test screen, drawn one band of rows at a time |
 | [`it8951.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/it8951.c) | IT8951 driver over SPI1 with DMA1 |
 | [`timing.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/timing.c) | TIM2 as a free-running 1 MHz counter for `micros()` and delays |
 | [`font5x7.h`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/font5x7.h) | Bitmap font for the labels |
