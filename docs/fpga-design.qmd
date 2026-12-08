@@ -313,6 +313,8 @@ oscilloscope.
 ![Figure 18: One whole frame on the board. CS (yellow) is low for 2.858 ms, and SCLK (green) has 8,224 pulses, 514 words × 16 bits, as expected. FFT_BUSY (pink) is high for 468 µs while the FFT runs, and the frame starts as soon as it ends.](images/fpga/spi_scope_frame.png){fig-alt="Keysight oscilloscope capture of CS, SCLK, SDO and FFT_BUSY over about 3.9 ms. CS goes low for one long pulse while SCLK and SDO toggle densely, and FFT_BUSY is high just before CS falls. Measurements: positive pulse count on SCLK 8.224k, negative width of CS 2.8584 ms, positive width of FFT_BUSY 467.76 microseconds."}
 
 ![Figure 19: The start of a frame, zoomed in, with the bits read at each rising edge of SCLK written under SDO (MOSI). The first word is the sync word A55A.](images/fpga/spi_scope_start.png){fig-alt="Keysight oscilloscope capture of CS, SCLK, SDO and FFT_BUSY over 20 microseconds, annotated. CS falls, then SCLK sends 51 pulses in groups of 16. The bit read at each rising edge is written under SDO, and a bracket marks the first word, the A55A sync word."}
+
+![Figure 20: Zooming out on CS, showing the low and high period, which is the time between FFT reruns.](images/fpga/spi_scope_CS_long.png){fig-alt="Keysight oscillosocope showing the CS low-high cycle occuring every 19.890 ms"}
 :::
 
 ::: {.callout-note collapse="true" title="spi_frame_tx.sv, spi_word_tx.sv"}
