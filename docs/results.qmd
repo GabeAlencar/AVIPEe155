@@ -163,16 +163,10 @@ the measured 15,669.7 Hz to label frequencies. The scope captures are on the
 
 ## FPGA Resources
 
-The design uses 1,204 of the 5,280 LUTs (23%), 12 of the 30 block RAMs, and 4
-of the 8 DSP blocks, which do the FFT's complex multiply. It meets timing at
-12 MHz, and the slowest path, inside the FFT, has 1.05 ns of slack. These
-numbers are from the build before `parity_steer` was split out of `fft` on
-`fpga-simplified-final`.
-
-::: {.callout-warning title="TODO (Gabe/Katie): resource numbers for the final FFT"}
-Rebuild the final design in Radiant and update the LUT, block RAM and DSP
-counts and the slack above.
-:::
+The final design uses 1,044 of the 5,280 LUTs (20%), 236 flip-flops (4%), 10
+of the 30 block RAMs, and 4 of the 8 DSP blocks, which do the FFT's complex
+multiply. It meets timing at 12 MHz: the slowest path, inside the FFT, takes
+81.9 ns of the 83.3 ns clock period, 1.46 ns of slack (Radiant 2026.1).
 
 ## Simulation Results
 
