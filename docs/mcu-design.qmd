@@ -5,13 +5,13 @@ title: MCU Design
 ## Introduction
 
 The STM32L432KC receives every FFT frame from the FPGA and draws the frames as
-a spectrogram on the e-paper display. None of this has to keep pace with
-individual audio samples, so it fits the 80 MHz Cortex-M4 with its FPU: dB
-conversion, choosing what to redraw, rendering text and dither patterns, and
-the IT8951's command protocol. Two things run at once. SPI3 and DMA receive a
-frame every 20 ms in the background, and the main loop redraws the newest
-strip every 0.2 s with the IT8951's fast A2 waveform and clears the plot area
-with the slower GC16 waveform at the end of each 10 s sweep.
+a sweeping spectrogram on the e-paper display. Two things run at once. SPI3
+and DMA2 receive a frame every 20 ms in the background, driven by an
+interrupt on the FPGA's chip select. The main loop draws the newest frames as
+a narrow strip every 0.2 s with the IT8951's fast A2 waveform. At the end of
+each 10 s sweep it clears the plot area with the slower GC16 waveform. The
+80 MHz Cortex-M4 has an FPU, which handles the dB conversion for 256 bins
+per frame easily.
 
 The code is in [`mcu/src`](https://github.com/GabeAlencar/AVIPEe155/tree/mcu-display/mcu/src)
 and the build notes are in the [MCU
@@ -56,95 +56,182 @@ flowchart LR
     R3 --> R4
 ```
 
+### How the Pieces Connect
+
 The interrupt and the main loop share only the frame ring in `spectrogram.c`.
-The interrupt writes a column and then increments a frame counter, and the
-main loop reads columns up to that counter, so neither blocks the other. The
-ring holds 128 frames (about 2.5 s), enough to cover the GC16 clear.
+The interrupt writes a column and then increments a frame counter. The main
+loop reads columns up to that counter. Neither one waits for the other. The
+ring holds 128 frames (about 2.5 s), so the main loop can fall behind by up to
+that much without losing a frame it still wants to draw.
 
-### Receiving Frames from the FPGA
+The FPGA sends one frame every 312 samples at 15.625 kHz, which is every
+19.97 ms or 50.08 frames/s. A frame is on the wire for 2.858 ms, so SPI3 is
+idle for about 17 ms between frames. The main loop draws a strip every 0.2 s,
+so each strip holds about 10 new frames.
 
-The FPGA is the SPI master ([spi_frame_tx](fpga-design.qmd#spi_frame_tx)).
-Every 20 ms it pulls `cs_b` low and sends 514 16-bit words in mode 0 at 3 MHz:
+### Code by File
 
-```
-A55A | {frame number, STAGE_SHIFT} | re X[0], im X[0], ..., re X[255], im X[255]
-```
+#### `main.c`
 
-A slave SPI that starts mid-frame stays misaligned from then on, so SPI3 is
-only started in the idle gap between frames. When `cs_b` rises at the end of a
-frame, the EXTI handler (Figure 2) checks that DMA finished and that the first
-word is `A55A`, passes the frame to `spectrogram_push` or counts and drops it,
-then resets SPI3 through `RCC->APB1RSTR1`, reloads DMA with 514 words, and
-enables SPI3. The next frame starts about 17 ms later. `cs_b` is read only as a
-GPIO and an interrupt, so SPI3 uses software NSS.
+`main()` sets up the 80 MHz clock (`configureFlash`, `configureClock`) and
+the TIM2 microsecond counter, then calls `it8951_init()`. If the display does
+not answer, it waits 1 s and resets the MCU to try again. It then calls
+`fpga_link_init()` and `run_spectrogram()`, which never returns.
 
-### IT8951 E-Paper Driver
+`run_spectrogram()` draws the background (title, axes, labels, grid) on the
+whole screen with GC16, then calls `fpga_link_start_async(spectrogram_push)`
+so every frame from the FPGA goes into the ring from then on. The loop:
 
-[`it8951.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/it8951.c)
-follows the IT8951 SPI programming guide and Waveshare's example code. Each
-command or data word is sent as chip select low, a 16-bit preamble, a wait for
-`HRDY`, and the word. At boot the driver resets the controller, sends
-`SYS_RUN`, reads the device info (panel size, image buffer address, firmware
-and LUT versions), enables packed writes, reads VCOM, and clears the panel
-with the INIT waveform.
+1. Waits for the next 0.2 s tick (`SG_STEP_US`). A fixed tick moves the scan
+   line the same distance every step. If the loop fell behind, the tick
+   restarts from now.
+2. Reads the newest frame number. If nothing new arrived, it skips the step.
+   If it is more than 120 frames behind, it drops the oldest ones, since the
+   ring has already overwritten them.
+3. Calls `spectrogram_plan_strip()` and sends the strip with
+   `it8951_draw_area_flags(..., EPD_MODE_A2, IT8951_NO_WAIT_AFTER)`. That call
+   returns as soon as the A2 refresh starts, so the panel refreshes while the
+   loop waits for the next tick.
+4. At the end of a sweep, calls `spectrogram_plan_clear()` and redraws the
+   plot area with GC16, then starts the next sweep at 0 s with the frames that
+   arrive after the clear.
+5. Every 5 s, prints the good and bad frame counts on the debug terminal.
+
+If any draw call returns 0 (the display timed out), `restart()` prints the
+reason and calls `NVIC_SystemReset()`.
+
+#### `fpga_link.c`
+
+This file receives frames from the FPGA. The FPGA is the SPI master
+([spi_frame_tx](fpga-design.qmd#spi_frame_tx)). It pulls `cs_b` low and sends
+514 16-bit words in mode 0 at 3 MHz, MSB first. There is no handshake line.
+
+| Function | What it does |
+|---|---|
+| `fpga_link_init()` | Turns on the SPI3 and DMA2 clocks, puts PB3 and PB5 on SPI3 (AF6), makes PA9 (`cs_b`) a GPIO input with a pull-up, and points DMA2 channel 1 at `SPI3->DR` (request 3, 16-bit, memory increment). It also drives PB4 low. PB4 sits between the clock and data wires in the ribbon cable, and grounding it stopped crosstalk that double-clocked the 1 bits. |
+| `arm()` | Gets SPI3 ready for the next frame. It disables SPI3 and the DMA channel, resets SPI3 through `RCC->APB1RSTR1`, sets it up as a receive-only slave with software NSS and 16-bit words, reloads DMA with 514 words, and enables both. |
+| `EXTI9_5_IRQHandler()` | Runs on the rising edge of `cs_b`, at the end of every frame. If DMA finished and word 0 is `0xA55A`, it counts a good frame and passes the buffer to the callback (`spectrogram_push`). Otherwise it counts a bad frame. Then it calls `arm()`. |
+| `fpga_link_start_async(cb)` | Saves the callback, routes PA9 to EXTI line 9 on the rising edge, waits for the end of a frame (with a 50 ms timeout), calls `arm()`, and enables the interrupt at priority 2. |
+
+A slave SPI that starts in the middle of a frame stays shifted by some number
+of bits from then on. Re-arming SPI3 only in the gap after `cs_b` rises keeps
+every frame aligned to word boundaries. The SPI3 hardware never sees `cs_b`,
+which is why it uses software NSS.
+
+The callback runs inside the interrupt, so it has to finish well before the
+next frame starts, about 17 ms later. `spectrogram_push` only does 256 bins
+of arithmetic and one ring write.
+
+#### `spectrogram.c`
+
+This file turns frames into ring columns and ring columns into strips of
+pixels. The plot spans x = 160 to 1376 (1216 pixels) and y = 112 to 936
+(824 pixels). Time runs left to right over a 10 s sweep. Frequency runs from
+0 Hz at the bottom to 7.8 kHz at the top, so each bin is about 3.2 rows tall.
+
+`spectrogram_push()` runs in the interrupt for each frame. For each of the 256
+bins it:
+
+1. Applies a Hamming window. The FPGA does not window the samples, so the
+   window is applied to the bins instead, which gives the same result:
+   Xw[k] = 0.54 X[k] − 0.23 (X[k−1] + X[k+1]) (Lyons, Section 13.3, in
+   [References](references.qmd)). X[−1] is the conjugate of X[1] because the
+   input is real. X[256] is not sent and is taken as 0. The window lowers a
+   tone's side lobes from −13 dB to −43 dB, so tones draw as thin lines.
+2. Computes 10·log10(re² + im²) relative to a full-scale sine.
+3. Maps −72 dB to −29.5 dB onto levels 0 (white) to 255 (black). The window
+   lowers a tone by 5.4 dB, so this range is 5 dB lower than it would be
+   without it.
+
+It writes the 256 levels into slot `s % 128` of the ring and only then updates
+the frame counter, so the main loop never reads a half-written column.
+
+`spectrogram_plan_strip(drawn, newest, ...)` decides what the next strip
+covers. Frame *s* goes in sweep column (*s* − 1) mod 502, and each column is
+about 2.4 pixels wide. The strip covers the columns of the frames that arrived
+since the last strip, an 8-pixel black scan line, and a 28-pixel white gap
+ahead of it. Its edges are rounded out to multiples of 32 pixels, which 1-bit
+partial updates need. The strip stops at the end of the sweep. The function
+builds a table that maps each x in the strip to its ring column, and returns
+the panel rectangle to update (flipped for `ROTATE_180`).
+
+`spectrogram_strip_band()` is the band function that `it8951.c` calls to fill
+each band of the strip. For each pixel it finds the bin from the row, then
+compares that bin's level against a 4 × 4 Bayer dither threshold, because A2
+only shows black and white. Louder bins get denser ink. It also draws the
+scan line and the dashed line at every 1 kHz, and packs 8 pixels per byte.
+
+`spectrogram_plan_clear()` plans a strip over the whole plot with no frames
+and no scan line. Drawing it gives an empty plot with the grid lines. The
+axes and labels outside the plot are not touched. `spectrogram_sweep_done()`
+and `spectrogram_start_sweep()` track where the current sweep started.
+
+#### `it8951.c`
+
+This is the driver for the IT8951 controller on the Waveshare 6-inch HAT,
+written from the IT8951 SPI programming guide and Waveshare's example code.
+Every SPI transaction is chip select low, a 16-bit preamble (`0x6000` command,
+`0x0000` write, `0x1000` read), then 16-bit words. `HRDY` must be high before
+each word.
+
+| Function | What it does |
+|---|---|
+| `spi_init()` | Sets up SPI1 as a 5 MHz master (mode 0, 16-bit) and DMA1 channel 3 for SPI1 transmit. |
+| `wait_ready()` | Polls `HRDY` until the controller is ready. It gives up after 3 s and sets a flag, and every later wait in the same draw call returns at once. A stuck controller then fails the call in about 3 s total. |
+| `it8951_init()` | Pulses `RST`, waits for `HRDY` (1.86 s after reset on this board), sends `SYS_RUN`, reads the device info (panel size, image buffer address, firmware and LUT versions), turns on packed writes, reads VCOM, and clears the panel with the INIT waveform. |
+| `it8951_draw_area_flags()` | Sends one rectangle and starts its refresh (below). |
+| `it8951_draw_area()`, `it8951_draw()` | The same, waiting for the refresh to finish, for a rectangle or the whole screen. |
 
 The MCU has 64 KB of SRAM and a full 1-bit image is 192,960 bytes, so the
-driver never holds a whole image. `it8951_draw_area()` takes a rectangle and a
-function that draws any band of rows. It keeps two 16-row band buffers: while
-DMA sends band *n* to the IT8951, the CPU draws band *n + 1* into the other
-buffer. After the last band it sets 1-bit mode (bit 18 of `UP1SR`), sets the
-two gray levels in `BGVR`, and starts a display update of that rectangle with
-the requested waveform.
+driver never holds a whole image. `it8951_draw_area_flags()` takes a
+rectangle and a band function, and works in five steps:
 
-The 1-bit image is loaded using a method from the IT8951 guide. Each byte holds
-8 pixels and is loaded as one 8-bit pixel, so the load area is 1/8 of the real
-width, and the display command then reads the same memory as 1 bit per pixel.
-In this mode partial updates must start and end on 32-pixel boundaries.
+1. Waits until the previous refresh is done by polling `LUTAFSR`, which reads
+   nonzero while the panel is updating.
+2. Sets the load address and the load area. Each byte holds 8 pixels and is
+   loaded as one 8-bit pixel, so the load area is 1/8 of the real width.
+3. Sends the image in bands with two buffers of 2,880 bytes (16 full-width
+   rows). While DMA sends band *n*, the CPU draws band *n* + 1 into the other
+   buffer. A narrow strip fits more rows in each band.
+4. Sets 1-bit mode (bit 18 of `UP1SR`) and the two gray levels in `BGVR`.
+5. Starts the refresh with the requested waveform. With
+   `IT8951_NO_WAIT_AFTER` it returns here. Otherwise it polls `LUTAFSR` until
+   the refresh ends.
 
-Bring-up on the real panel needed four settings, all in `config.h`:
+It returns 0 if any wait timed out.
 
-- `ROTATE_180` turns the image for the way the panel is mounted.
-- The bit order within a byte is LSB first.
-- The two `BGVR` gray levels are in the opposite order from the guide.
-- VCOM is left as the controller reports it unless `EPD_VCOM_MV` is set.
+Bring-up on the real panel needed four settings. `ROTATE_180` in `config.h`
+turns the image for the way the panel is mounted. `EPD_LSB_FIRST` sets the bit
+order within a byte. The two `BGVR` gray levels are in the opposite order
+from the guide. VCOM is left as the controller reports it unless
+`EPD_VCOM_MV` is set.
 
-### Spectrogram
+#### `config.h` and `frame.h`
 
-In the interrupt,
-[`spectrogram.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/spectrogram.c)
-applies a Hamming window to the bins, computes 10·log10(re² + im²) for each
-of the 256 bins relative to a full-scale sine, maps −72 dB to −29.5 dB onto
-levels 0 to 255, and stores the levels in the next slot of the 128-frame ring.
-The FPGA does not window the samples, so the window is applied in the frequency
-domain, which gives the same result: Xw[k] = 0.54 X[k] − 0.23 (X[k−1] + X[k+1])
-(Lyons, Section 13.3, in [References](references.qmd)). It lowers the side lobes of a tone from −13 dB to −43 dB, so tones
-draw as thin lines, and costs a few µs per frame. A tone reads 5.4 dB lower with
-the window, so the gray range is 5 dB lower than without it.
+`config.h` holds every setting that changed during bring-up: the pin
+assignments for both SPI ports, the SPI1 clock divider, VCOM, the waveform
+mode numbers (INIT 0, GC16 2, A2 6), the bit order, `ROTATE_180`, and the
+image size. The image is 1440 × 1072 because 1-bit mode needs a width that is
+a multiple of 32 (the panel is 1448 wide). It also sets `BAND_ROWS` (16), the
+FFT size and bin count, `USE_HAMMING`, and `FS_HZ`. `FS_HZ` is the measured
+sample rate of 15,669.7 Hz, which sets the sweep length (502 frames) and
+where the kHz lines go.
 
-The screen is titled "AVIPE E155 SPECTROGRAM". The plot is 1216 × 824 pixels,
-as large as the panel allows with room for the labels. Frequency runs from
-0 Hz at the bottom to 7.8 kHz (half the sample rate) at the top, with a tick,
-label and dashed line every 1 kHz and the title "FREQUENCY (KHZ)". Time runs
-left to right from 0 to 10 s ("TIME (S)"). One sweep is 502 frames (10 s at
-50.2 frames a second), so each frame is about 2.4 pixels wide and each bin is
-about 3.2 rows tall.
+`frame.h` defines the frame the FPGA sends: `FRAME_WORDS` = 514 and
+`FRAME_SYNC` = `0xA55A`.
 
-In the main loop, every 0.2 s:
+```
+word 0: A55A    word 1: {frame number, FFT stage shift}    words 2-513: re X[0], im X[0], ..., re X[255], im X[255]
+```
 
-1. The loop draws the columns for the frames that arrived since the last strip,
-   an 8-pixel black scan line, and a 28-pixel cleared gap ahead of it, rounded
-   out to 32-pixel boundaries.
-2. Each level is compared against a 4 × 4 ordered (Bayer) dither pattern,
-   since A2 has only black and white. Louder bins get denser ink.
-3. The strip is updated with A2. An A2 strip update takes 171 ms on average on this
-   panel, which sets the 0.2 s step.
+#### Other files
 
-After the last column of a sweep, the plot area is cleared with GC16 to remove
-the ghosting that A2 leaves, and the next sweep starts at 0 s. The clear
-reuses the strip code with no frames, so the empty plot matches the strips.
-Only the plot is refreshed, since the axes and labels never change and a
-smaller GC16 area draws less current (see
-[Reliability](results.qmd#reliability)). Boot clears the whole screen once.
+`plot.c` draws the background (title "AVIPE E155 SPECTROGRAM", border, axes,
+tick labels at every 1 kHz and 1 s, and axis titles) one band at a time with
+the font in `font5x7.h`. It also draws the test screen that
+`TEST_SCREEN_ONLY` in `config.h` shows at boot, used to check the bit and byte
+order during bring-up. `timing.c` runs TIM2 as a free-running 1 MHz counter
+for `micros()` and `delay_ms()`.
 
 ::: {.callout-warning title="TODO (Gabe/Katie): screenshot of the spectrogram"}
 Add a photo of a full sweep (whistle or tone sweep) as
@@ -152,26 +239,15 @@ Add a photo of a full sweep (whistle or tone sweep) as
 `mcu/test/spectro_host.c`.
 :::
 
-### Other Screens
-
-`TEST_SCREEN_ONLY` in `config.h` draws a test pattern used to check the bit and
-byte order during bring-up. An earlier version also had a line plot of the newest
-frame's |X[k]| in dB (Figure 3, drawn on a PC from frame 131 of a live capture).
-It was removed from the final code because the board only runs the spectrogram.
-
-![Figure 3: The line-plot screen from an earlier version of the firmware, drawn on a PC from a real capture. The title shows the loudest frequency, its level, and the frame number. In this quiet frame the loudest bin is 122 Hz at −47.1 dB.](images/mcu/plot_preview.png){width=80% fig-alt="A black and white plot titled PEAK 122 HZ, with -47.1 DB and FRAME 131 at the top right. The y axis is dB from -100 to 0 and the x axis is frequency from 0 to 7.8 kHz with a dotted grid. The curve peaks near 122 Hz at about -47 dB, marked by a dashed line, and the rest of the spectrum sits between about -60 and -90 dB."}
-
 ### Reset Safety Net
 
-Every wait on the IT8951 (for `HRDY`, a DMA transfer, or a display update)
-gives up after 3 s, and after the first timeout the rest of that draw call
-skips its waits, so a stuck controller fails the call in about 3 s total. When
-a draw call fails, `main.c` prints the reason on the debug terminal and calls
-`NVIC_SystemReset()`. The MCU then boots as if the reset button were pressed:
-it pulses the IT8951's `RST`, initializes it, redraws the spectrogram
-background, and starts a new sweep. Boot does the same if the controller does
-not answer at all. This does not catch the supply-sag freeze described under
-[Reliability](results.qmd#reliability), where the controller kept answering.
+Every wait on the IT8951 (for `HRDY`, a DMA transfer, or a refresh) gives up
+after 3 s. When a draw call fails, `main.c` prints the reason and calls
+`NVIC_SystemReset()`. The MCU then boots as if the reset button were pressed.
+It pulses the IT8951's `RST`, redraws the background, and starts a new sweep.
+Boot does the same if the controller does not answer at all. This does not
+catch the supply-sag freeze described under
+[Reliability](results.qmd#reliability), because the controller kept answering.
 
 ## Technical Documentation
 
