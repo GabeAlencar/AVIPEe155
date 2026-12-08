@@ -40,11 +40,10 @@ instead of 50, so a sweep took 14 s instead of 10) until the UPduino was
 power-cycled. If a sweep does not take 10 s on a stopwatch, the FPGA needs a
 power cycle.
 
-::: {.callout-warning title="TODO (Gabe): long run on the bench supply"}
-Add the result of the 90-minute run on the bench supply (5 V, 0.5 A) with the
-final firmware: run time, whether the screen froze, and the MCU uptime and
-reset flags read afterwards. Do not claim more than was tested.
-:::
+With the final firmware, the system ran overnight on the bench supply (5 V,
+0.5 A limit) without the display freezing. This was checked by watching the
+screen. The MCU's reset flags could not confirm it, because plugging in the
+debug USB afterwards caused a brown-out reset, which clears them.
 
 ## Specifications
 
@@ -55,19 +54,15 @@ reset flags read afterwards. Do not claim more than was tested.
 | The FPGA sends FFT results to the MCU over SPI | 514-word frame, 2.86 ms with chip select low, 8,224 clocks per frame (scope). The FPGA is the master at 3 MHz with no READY line, a change from the proposal | Met (design changed) |
 | The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | Replaced by a 10 s sweeping spectrogram of 0 to 7.8 kHz with a labeled frequency axis (ticks every 1 kHz), a labeled time axis, and dashed 1 kHz grid lines. A line plot of the newest frame is still available as a build option (`SPECTROGRAM 0`) | Changed |
 | The display shows the peak frequency in Hz | Removed from the spectrogram screen, where the whole spectrum over time is shown instead. The line-plot option still prints the loudest frequency in its title | Changed |
-| The display refresh starts within 750 ms of the end of an audio frame | Strips start every 0.2 s, so a frame waits at most about 0.2 s for the next strip to start (from the firmware's step time, not measured) | Not yet measured |
-| A new spectrum is fully drawn within 2 s | Each 0.2 s strip finishes its A2 update in 171 ms on average (RTT log), so new audio is on screen within about 0.4 s of arriving. The GC16 clear at the end of each sweep has not been timed separately | Met (strips measured) |
-| The MCU writes each image to the display over SPI with DMA in under 1 s | Every image is sent with SPI1 and DMA1. A full 1440 × 1072 1-bit image is 1,543,680 bits, 309 ms at 5 MHz (calculated, not counting the IT8951 handshakes). Strips are much smaller | Met in design, time not yet measured |
+| The display refresh starts within 750 ms of the end of an audio frame | A frame waits 198 ms on average and 219 ms at most before the strip that draws it starts (`micros()` on the board, 280 strips) | Met |
+| A new spectrum is fully drawn within 2 s | A strip is sent in 51 ms and its A2 update finishes within the next 0.2 s step, so new audio is on screen within about 0.45 s. Frames that arrive during the 1.3 s clear at the end of a sweep are not drawn | Met |
+| The MCU writes each image to the display over SPI with DMA in under 1 s | The full-screen image at boot is sent in 316 ms (309 ms calculated). A strip takes 51 ms. The plot-area clear takes 540 ms, because the CPU draws each band of it slower than DMA sends it | Met |
 
 : Results against the proposal's specifications
 
-::: {.callout-warning title="TODO (Gabe/Katie): display timing measurements"}
-Measure the GC16 clear time (time `it8951_draw_area(..., EPD_MODE_GC16)` with
-`micros()`), the DMA time for one full image and one strip, and the
-sound-to-screen latency (scope on `cs_b` and `HRDY`, or a 240 fps video of a
-clap). Fill them into the last three rows above and into [Timing
-Measurements](#timing-measurements), and update the Status column.
-:::
+The display times were measured with `micros()` in a test build of the
+firmware. The time from sound to a visible change was not measured
+separately. It adds the FFT and SPI time (about 3.3 ms) to the times above.
 
 ## FPGA FFT on Hardware
 
@@ -148,14 +143,17 @@ it can be the loudest bin. Figure 2 shows the loudest bin following a sweep.
 | SPI frame (`cs_b` low) | 2.858 ms | 2.8 ms | Scope |
 | SCLK pulses per frame | 8,224 | 514 × 16 = 8,224 | Scope |
 | A2 strip update on the panel | 171 ms average | under the 0.2 s step | RTT log, 24 strips per 5 s |
-| GC16 clear of the plot area | TODO | under 1 s (Waveshare) | RTT log |
+| Plot-area clear at the end of a sweep | 1.29 s: 161 ms for the last strip, 540 ms to send, 585 ms GC16 refresh | under 1 s refresh (Waveshare) | `micros()` on the board |
+| Full-screen GC16 refresh at boot | 594 ms | under 1 s (Waveshare) | `micros()` on the board |
+| Time a frame waits for its strip to start | 198 ms average, 219 ms max | under the 0.2 s step plus one frame | `micros()` on the board, 280 strips |
+| Strip sent over SPI with DMA | 51 ms average | none given | `micros()` on the board |
 | IT8951 boot after `RST` (until `HRDY` rises) | 1.86 s | none given | `micros()` on the board, 3 resets |
 | Frames received over SPI | 125,000 good, 0 bad (40 min) | every frame | `fpga_link_good` and `fpga_link_bad` read over J-Link |
 | Supply current while strips update | 131 mA | none given | Bench supply readout |
 | Peak supply current, full-screen GC16 | 183 mA | none given | Bench supply readout |
 | Peak supply current, plot-area GC16 | 162 mA | none given | Bench supply readout |
 | Supply limit that froze the display | 0.135 A | none given | Bench supply current limit |
-| DMA transfer of one full image | TODO | 309 ms (calculated) | Timer or scope |
+| Full-screen image sent over SPI with DMA | 316 ms | 309 ms (calculated) | `micros()` on the board |
 
 : Timing measurements
 
