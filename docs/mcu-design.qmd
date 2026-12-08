@@ -155,8 +155,7 @@ Add a photo of a full sweep (whistle or tone sweep) as
 ### Other Screens
 
 `TEST_SCREEN_ONLY` in `config.h` draws a test pattern used to check the bit and
-byte order during bring-up, and `SHOW_IMAGE` shows a picture converted with
-`mcu/test/make_image.py`. An earlier version also had a line plot of the newest
+byte order during bring-up. An earlier version also had a line plot of the newest
 frame's |X[k]| in dB (Figure 3, drawn on a PC from frame 131 of a live capture).
 It was removed from the final code because the board only runs the spectrogram.
 
