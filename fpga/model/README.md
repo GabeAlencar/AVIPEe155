@@ -23,8 +23,8 @@ You can also open the notebook in VS Code and pick `.venv/bin/python` as the ker
 `hw_fft.ipynb` runs the same frame math (512 points, hop 312, Hamming window) on real `pcm`
 samples from the FPGA, recorded with the earlier `mic_hw_test_top` programmed (now removed; it is in
 git history, commit `444db54`, with `pcm_uart.sv`). The final `fpga_top` sends frames over SPI
-only: check them on a scope with `scope_spi_decode.py`, or on the MCU. `fft_live.py` /
-`fft_live.ipynb` need an earlier bitstream with the USB copy (below).
+only: check them on a scope with `scope_spi_decode.py`, or on the MCU. `fft_live.py` needs an
+earlier bitstream with the USB copy (below).
 
 - `serial_capture.py` records samples from the UPduino's USB serial port (in those builds, FPGA pin
   14 drives the FT232H RXD). Run it with Windows Python, which can open the COM port: `py serial_capture.py
@@ -44,8 +44,8 @@ it. These tools need that earlier bitstream:
 
 - `fft_live.py` plots it live: `python fft_live.py` (finds the UPduino's FTDI port; or
   `--port COM5` / `/dev/ttyUSB0`). `--seconds 4 --out captures/spi_NAME.bin` records instead.
-- `fft_live.ipynb` does the same in a notebook (live plot, then record and spectrogram); it is
-  also section 6 of `hw_fft_full.ipynb`.
+- Section 6 of `hw_fft_full.ipynb` does the same in a notebook (live plot, then record and
+  spectrogram).
 - Needs `pyserial`, `numpy`, `matplotlib`. After programming, unplug and replug the USB cable
   (or run `ftdi_reset.py` on Windows) so the FT232H is back in serial mode.
 
@@ -62,7 +62,6 @@ it. These tools need that earlier bitstream:
 - `fft_capture.py` recorded and checked the packets from an earlier FFT test build
   (`mic_fft_test_top` with `fft_frame_uart.sv`, in git history). It wrote the `captures/fft_*.bin` files, which
   `hw_fft_full.ipynb` and `mcu/test/frame_from_capture.py` read.
-- `hw_capture.py` checks logic analyzer CSVs from `mic_hw_test_top`.
 - `reset_capture.py` resets the FPGA through the FT232H and records how the DC removal settles
   (`captures/reset.bin`).
 - In `captures/`, `tone1k`, `sweep`, `quiet`, `twotone` and the `t*.bin` files are pcm samples from

@@ -49,3 +49,14 @@ Thumbs.db
 
 # Verilator build output
 obj_dir/
+
+# Simulation outputs (fpga/sim testbenches and fft_tb_fileGen_visualization.ipynb)
+/fpga/sim/stages.txt
+/fpga/sim/test_out.*
+/fpga/sim/test_case.pdf
+/fpga/sim/spi.hex
+/fpga/sim/in.txt
+/fpga/sim/pcm.txt
+/fpga/src/in.memh
+/fpga/src/out.memh
+obj_dir/
