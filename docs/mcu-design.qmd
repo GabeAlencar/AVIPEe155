@@ -11,9 +11,9 @@ interrupt on the FPGA's chip select. The main loop draws the newest frames as
 a narrow strip every 0.2 s with the IT8951's fast A2 waveform. At the end of
 each 10 s sweep it clears the plot area with the slower GC16 waveform.
 
-The code is in [`mcu/src`](https://github.com/GabeAlencar/AVIPEe155/tree/mcu-display/mcu/src)
+The code is in [`mcu/src`](https://github.com/GabeAlencar/AVIPEe155/tree/final/mcu/src)
 and the build notes are in the [MCU
-README](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/README.md).
+README](https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/README.md).
 
 ## Design and Testing Methodology
 
@@ -38,8 +38,9 @@ The interrupt and the main loop share the frame ring in `spectrogram.c`.
 The interrupt writes a column and then increments a frame counter. The main
 loop reads columns up to that counter. 
 
-The FPGA sends one frame every 312 samples at 15.625 kHz, which is every
-19.97 ms or 50.08 frames/s. A frame is on the wire for 2.858 ms, so SPI3 is
+The FPGA sends one frame every 312 samples. The firmware uses the measured
+sample rate of 15,669.7 Hz (`FS_HZ` in `config.h`), so a frame comes every
+19.91 ms or 50.2 frames/s. The scope shows a 19.89 ms chip select cycle. A frame is on the wire for 2.858 ms, so SPI3 is
 idle for about 17 ms between frames. The main loop draws a strip every 0.2 s,
 so each strip holds about 10 new frames.
 
@@ -155,16 +156,16 @@ bring-up. `timing.c` runs TIM2 as a 1 MHz counter for `micros()` and
 
 | File | What it does |
 |---|---|
-| [`config.h`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/config.h) | Pins, display settings, image size, sample rate, the Hamming window, and the bring-up screens |
-| [`main.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/main.c) | Boot, display init, the spectrogram loop, and the reset when the display stops answering |
-| [`fpga_link.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/fpga_link.c) | SPI3 slave receive with DMA2, re-armed from the chip select interrupt (EXTI9) between frames |
-| [`frame.h`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/frame.h) | The frame format the FPGA sends |
-| [`spectrogram.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/spectrogram.c) | Windows each frame and stores it as 256 loudness levels in a ring, plans each strip, and draws it with dithering |
-| [`plot.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/plot.c) | The spectrogram's title, axes and labels, and the bring-up test screen, drawn one band of rows at a time |
-| [`it8951.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/it8951.c) | IT8951 driver over SPI1 with DMA1 |
-| [`timing.c`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/timing.c) | TIM2 as a free-running 1 MHz counter for `micros()` and delays |
-| [`font5x7.h`](https://github.com/GabeAlencar/AVIPEe155/blob/mcu-display/mcu/src/font5x7.h) | Bitmap font for the labels |
-| [`../lib/`](https://github.com/GabeAlencar/AVIPEe155/tree/mcu-display/mcu/lib) | E155 lab libraries (GPIO, RCC, FLASH) |
+| [`config.h`](https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/config.h) | Pins, display settings, image size, sample rate, the Hamming window, and the bring-up screens |
+| [`main.c`](https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/main.c) | Boot, display init, the spectrogram loop, and the reset when the display stops answering |
+| [`fpga_link.c`](https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/fpga_link.c) | SPI3 slave receive with DMA2, re-armed from the chip select interrupt (EXTI9) between frames |
+| [`frame.h`](https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/frame.h) | The frame format the FPGA sends |
+| [`spectrogram.c`](https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/spectrogram.c) | Windows each frame and stores it as 256 loudness levels in a ring, plans each strip, and draws it with dithering |
+| [`plot.c`](https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/plot.c) | The spectrogram's title, axes and labels, and the bring-up test screen, drawn one band of rows at a time |
+| [`it8951.c`](https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/it8951.c) | IT8951 driver over SPI1 with DMA1 |
+| [`timing.c`](https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/timing.c) | TIM2 as a free-running 1 MHz counter for `micros()` and delays |
+| [`font5x7.h`](https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/font5x7.h) | Bitmap font for the labels |
+| [`../lib/`](https://github.com/GabeAlencar/AVIPEe155/tree/final/mcu/lib) | E155 lab libraries (GPIO, RCC, FLASH) |
 
 : MCU source files
 

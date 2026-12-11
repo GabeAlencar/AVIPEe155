@@ -238,7 +238,7 @@ output.
 
 ![Figure 12: `fft` module block diagram.](images/fpga/bd_fft_redone.svg){fig-alt="Block diagram of fft module. fft_butterfly performs the multiplication, with the inputs provided by the singleport_RAM blocks and the address generation provided by fft_agu. parity_steer directs the addresses to the right singleport_RAM block."}
 
-![Figure 13: `fft_agu` module block diagram, showing how the addresses based on `fft_level` and `fly_ind`  determine the terms to be multiplied.](images/fpga/bd_fft_agu.svg){fig-alt="Block diagram of fft_agu module. fft_level and fly_ind, determine which addresses should be generated."}
+![Figure 13: `fft_agu` module block diagram, showing how the addresses based on `fftLevel` and `flyInd` determine the terms to be multiplied.](images/fpga/bd_fft_agu.svg){fig-alt="Block diagram of fft_agu module. fft_level and fly_ind, determine which addresses should be generated."}
 
 ![Figure 14: `parity_steer` module block diagram, which uses the XOR of `adrA` (the address of input a) to determine which `singleport_RAM` to send the a and b values to. It also addresses the special cases of `load` and `done`, where a high on `load` specifies one value being read into memory at a time, and `done` specifies both banks reading the same address](images/fpga/bd_parity_steer.svg){fig-alt="Block diagram of parity_steer module. This module uses the XOR of adrA to determine which address to send to which RAM block."}
 

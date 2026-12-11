@@ -90,7 +90,7 @@ things.
 | `fpga/sim/` | Testbenches for each module |
 | `fpga/Radiant/` | Lattice Radiant project and pin constraints (`AVIPEe155.pdc`) |
 | `fpga/model/` | Python models and notebooks: the bit-exact FFT model, live FFT viewer, and hardware captures |
-| `mcu/src/` | MCU firmware: frame receive, spectrum, spectrogram, plot, and IT8951 driver |
+| `mcu/src/` | MCU firmware: frame receive, spectrogram, plot, and IT8951 driver |
 | `mcu/lib/` | E155 lab libraries (GPIO, RCC, FLASH) |
 | `mcu/segger/` | SEGGER Embedded Studio project |
 | `mcu/test/` | PC builds of the drawing code that write the screen image to a file |

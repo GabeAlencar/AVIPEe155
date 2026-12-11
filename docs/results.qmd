@@ -16,8 +16,8 @@ about 0.6 s.
 
 | Specification (from the proposal) | Result | Status |
 |---|---|---|
-| The FPGA runs a 512-point FFT every 20 ms on continuous audio | A new FFT every 312 samples at 15.625 kHz: every 19.97 ms, 50.08 frames/s, with overlapping windows. Measured at 50 frames/s on the chip select pin (PA9), with a 19.89 ms chip select cycle. The FFT runs for 468 µs (scope) | Met |
-| The FPGA receives audio from the microphone with an I2S receiver | 18-bit samples at 46.875 kHz (3 MHz bit clock), summed in groups of 3 to 15.625 kHz. A testbench showed `i2s_receiver` shifting in each bit on `sample_en`, MSB first. On hardware, the FFT output was sent over USART to a Python script, and tones played into the mic showed up at the right frequencies (below) | Met |
+| The FPGA runs a 512-point FFT every 20 ms on continuous audio | A new FFT every 312 samples at the measured 15,669.7 Hz: every 19.91 ms, 50.2 frames/s, with overlapping windows. The scope shows a 19.89 ms chip select cycle on PA9. The FFT runs for 468 µs (scope) | Met |
+| The FPGA receives audio from the microphone with an I2S receiver | 18-bit samples at 46.875 kHz (3 MHz bit clock), summed in groups of 3 to 15.625 kHz. A testbench showed `i2s_receiver` shifting in each bit on `sample_en`, MSB first. On hardware, an earlier build sent the FFT output to a PC over the USB serial port, and tones played into the mic showed up at the right frequencies (below) | Met |
 | The FPGA sends FFT results to the MCU over SPI | Scope captures show 8,224 clocks per frame (514 words × 16 bits: a sync word, a header word and 512 words of FFT data) and the sync word `A55A` in the first word. A frame takes 2.858 ms. 125,000 frames received, 0 bad. The FPGA is the master at 3 MHz with no READY line, a change from the proposal | Met, design changed |
 | The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | A 10 s sweeping spectrogram instead of a bar graph: time on the x axis, 0 to 7.8 kHz on the y axis in 256 bins of 30.5 Hz, with labeled axes and a 1 kHz grid. The top frequency is half of the 15.625 kHz sample rate | Changed to spectrogram |
 | The display shows the peak frequency in Hz | The peak readout was removed when the display changed to a spectrogram. Frequencies are read from the labeled kHz axis | Dropped |
@@ -29,9 +29,10 @@ about 0.6 s.
 
 ## FPGA FFT on Hardware
 
-These tests ran the FPGA signal chain and FFT on real microphone audio and sent
-each input frame and all 512 FFT outputs to a PC over the UPduino's USB serial
-port. The notebook `fpga/model/hw_fft_full.ipynb` compared the hardware output
+These tests ran the FPGA signal chain and FFT on real microphone audio. They
+used an earlier debug build that sent each input frame and all 512 FFT outputs
+to a PC over the UPduino's USB serial port. The final bitstream sends over SPI
+only. The notebook `fpga/model/hw_fft_full.ipynb` compared the hardware output
 with `fpga/model/fft_fixed.py`, a Python model that copies the FFT's
 fixed-point arithmetic exactly, and with numpy's floating-point FFT.
 
