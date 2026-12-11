@@ -60,10 +60,7 @@ Driver](mcu-design.qmd#it8951-e-paper-driver).
 
 ### Breadboard
 
-::: {.callout-warning title="TODO (Gabe/Katie): breadboard photo"}
-Add a labeled photo of the wired breadboard and dev board (microphone, adapter,
-SW7 settings, cable to the HAT) as `docs/images/photos/breadboard.jpg`.
-:::
+![Figure 4: The wiring. The E155 dev board holds the NUCLEO-L432KC and the UPduino, and the ribbon cable goes to the breadboard adapter with the microphone breakout. The IT8951 driver board connects to the e-paper panel, which shows a QR code drawn with sound.](images/photos/breadboard.jpg){fig-alt="Top view of the prototype on a lab bench. On the left, the green E155 dev board with the NUCLEO-L432KC and the UPduino. A gray ribbon cable runs to a breadboard with the adapter board and the blue microphone breakout. Jumper wires connect the adapter to the blue Waveshare IT8951 driver board, whose orange flat cable goes to the e-paper panel. The panel shows the AVIPE E155 SPECTROGRAM plot with a QR code drawn between 2 and 9 s."}
 
 ## Bill of Materials
 
