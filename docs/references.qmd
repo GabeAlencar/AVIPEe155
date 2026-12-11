@@ -50,17 +50,13 @@ title: References and Acknowledgements
 ### Use of AI tools
 
 As stated in the [proposal](proposal.qmd#division-of-labor), we used AI
-assistants while writing code and documentation. Each of us is responsible for
-the final code and understands the full design.
-
-::: {.callout-warning title="TODO (Gabe/Katie): AI use statement"}
-Check this statement against the course AI policy and add any detail it asks
-for (which tools, and for what).
-:::
+assistants while writing code and documenting. Each of us is responsible for
+the final code and understands the full design. Claude code was used throughout the project 
+to generate some and review most code. The use of AI tools allowed us to rapidly prototype and verfify
+our design throughout the process. The initial audio processing tests running completely in python
+and the rapid iteration of the MCU c code are two highlights from the use of AI tools. AI was also used for repo
+management and website design.
 
 ## Acknowledgements
 
-::: {.callout-warning title="TODO (Gabe/Katie): acknowledgements"}
-Thank the people who actually helped (instructors, graders, anyone who lent the
-scope or logic analyzer or helped debug), with what each one helped with.
-:::
+Thank you to Prof. Brake and Prof. Spencer for their commitment to the course and for their guidance throughout the semester. Thank you to Mike Gallagher and Dave Flatten over at AVIPE for trusting us to create the first prototype for your company. 

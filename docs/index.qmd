@@ -6,17 +6,6 @@ author:
   - Katie Latvakoski
 ---
 
-```{=html}
-<figure class="sweep">
-  <div class="sweep-plot">
-    <div class="sweep-freq" aria-hidden="true"><span>7.8 kHz</span><span>0</span></div>
-    <img src="images/spectrogram-sweep.png" alt="Grayscale spectrogram of a test tone. A dark line rises from near the bottom left to near the top right as the tone sweeps from 100 Hz to 7 kHz.">
-  </div>
-  <div class="sweep-time" aria-hidden="true"><span>0 s</span><span>6.5 s</span></div>
-  <figcaption>A 100 Hz to 7 kHz test sweep, computed by the FPGA's FFT and shaded in 16 grays like the e-paper.</figcaption>
-</figure>
-```
-
 ## Abstract
 
 This E155 final project is a proof of concept for the audio processing and
@@ -31,9 +20,7 @@ and DSP multipliers. The first 256 bins of each FFT are sent over SPI to an
 STM32L432KC microcontroller, which receives them in the background with DMA,
 converts them to dB, and draws the spectrogram on the display's IT8951
 controller over a second SPI port with DMA. The spectrum covers 0 to 7.8 kHz
-with 30.6 Hz bins. In a hardware test on recorded microphone audio, the FPGA's
-FFT output matched a bit-exact software model on all 128,512 output words
-checked.
+with 30.6 Hz bins.
 
 ::: {.callout-warning title="TODO (Gabe/Katie): headline photo"}
 Add a photo of the finished device (display with a spectrogram, microphone, dev
@@ -51,14 +38,13 @@ plus a plain link. Do not commit the video to the repository.
 
 ## System Block Diagram
 
-![Figure 1: The whole system. The FPGA does the real-time audio work and the FFT, and the MCU receives each frame and drives the display. Each link shows its protocol and clock rate.](images/system-block-diagram-final.svg){fig-alt="System block diagram. An SPH0645 I2S microphone sends 18-bit samples to the iCE40 UP5K FPGA at a 3 MHz bit clock. Inside the FPGA, i2s_receiver feeds sum_of_3, then dc_removal, then a 512 by 16 ring_buffer, then the 512-point FFT, then the SPI master spi_frame_tx. The FPGA sends a 514-word frame every 20 ms in SPI mode 0 at 3 MHz over SCK, MOSI and CS through dev board switch SW7 to the STM32L432KC MCU. The MCU receives every frame with SPI3, DMA and an interrupt on chip select, converts it to dB and keeps a 128-frame ring, draws dithered strips 16 rows at a time, and sends them with SPI1 and DMA to the 6-inch IT8951 e-paper display at 5 MHz."}
+![Figure 1: The AVIPE badge block diagram. The FPGA does the real-time audio work and the MCU receives each frame and drives the display. Each link shows its protocol and clock rate.](images/system-block-diagram-final.svg){fig-alt="System block diagram. An SPH0645 I2S microphone sends 18-bit samples to the iCE40 UP5K FPGA at a 3 MHz bit clock. Inside the FPGA, i2s_receiver feeds sum_of_3, then dc_removal, then a 512 by 16 ring_buffer, then the 512-point FFT, then the SPI master spi_frame_tx. The FPGA sends a 514-word frame every 20 ms in SPI mode 0 at 3 MHz over SCK, MOSI and CS through dev board switch SW7 to the STM32L432KC MCU. The MCU receives every frame with SPI3, DMA and an interrupt on chip select, converts it to dB and keeps a 128-frame ring, draws dithered strips 16 rows at a time, and sends them with SPI1 and DMA to the 6-inch IT8951 e-paper display at 5 MHz."}
 
-Figure 1 shows the system. The data moves through it in five steps:
+Figure 1 shows the system block diagram. The data flows in five main steps:
 
 1. Microphone to FPGA (I2S). The FPGA drives a 3 MHz bit clock and reads one
    18-bit sample every 64 clocks, about 47,000 samples a second.
-2. FPGA signal chain. Each group of three samples is added, which is a simple
-   low-pass filter and brings the rate to 15.7 kHz. A slow running average
+2. FPGA signal chain. Each group of three samples is added, a slow running average
    removes the DC offset, and a 512-sample ring buffer holds the newest 32.7 ms
    of sound.
 3. FFT on the FPGA. Every 312 samples (20 ms) a radix-2 FFT runs on the frame

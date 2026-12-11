@@ -129,13 +129,6 @@
     amps = amps.slice(RN - KEEP); drawRing();
   }
 
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    while (amps.length < RN) push();
-    T(wave, 0, 0); three.forEach(function (r) { r.style.opacity = 0; }); sum.style.opacity = 1;
-    var m0 = spectrum(); for (var k0 = 0; k0 < NB; k0++) setBar(k0, m0[k0]);
-    cap.textContent = 'Microphone, sum of 3, remove DC, ring buffer, FFT, then SPI to the MCU.';
-    return;
-  }
   (async function () { while (true) await cycle(); })();
 })();
 </script>

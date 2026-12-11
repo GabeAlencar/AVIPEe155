@@ -10,61 +10,22 @@ against a software model on real microphone audio, and the SPI timing was
 checked on an oscilloscope. The main change from the proposal is the screen.
 It shows a 10 s sweeping spectrogram instead of a bar graph, because the
 e-paper can refresh a narrow strip in 171 ms but a full GC16 refresh takes
-about 0.6 s. Over about 40 minutes the MCU received 125,000 frames with no bad
-ones, and the system ran overnight on a bench supply without freezing.
-
-### Reliability
-
-In the lab, powered from a laptop's USB port, the display froze at the end of
-a 10 s sweep, partway through the GC16 refresh. It showed an inverted image
-until reset. The MCU kept receiving frames and the display controller kept
-reporting every update as done, so the firmware had nothing to react to.
-
-On a bench supply the system draws about 131 mA while strips update. The
-full-screen GC16 refresh peaked at about 183 mA. Limiting the supply to
-0.135 A reproduced the freeze exactly, so the cause is the 5 V supply sagging
-under the refresh's current peak. Two changes fix it:
-
-1. The end of a sweep now clears only the plot area (1216 × 824 pixels instead
-   of the full 1440 × 1072), which lowers the peak to about 162 mA. The axes
-   and labels never change, so they are drawn only at boot.
-2. The system runs from a bench supply at 5 V with a 0.5 A limit instead of
-   laptop USB, about three times the peak draw.
-
-The [reset safety net](mcu-design.qmd#reset-safety-net), which resets the MCU
-when a display wait times out after 3 s, stays as a backstop. It cannot catch
-this freeze, because the controller keeps answering.
-
-Once, after the supply had sagged, the FPGA's internal oscillator kept running
-about 28% slow (36 frames/s
-instead of 50, so a sweep took 14 s instead of 10) until the UPduino was
-power-cycled. If a sweep does not take 10 s on a stopwatch, the FPGA needs a
-power cycle.
-
-With the final firmware, the system ran overnight on the bench supply (5 V,
-0.5 A limit) without the display freezing. This was checked by looking at the
-screen. The MCU's reset flags could not confirm it, because plugging in the
-debug USB afterwards caused a brown-out reset, which clears them.
+about 0.6 s.
 
 ## Specifications
 
 | Specification (from the proposal) | Result | Status |
 |---|---|---|
-| The FPGA runs a 512-point FFT every 20 ms on continuous audio | A new FFT every 312 samples at 15.625 kHz: every 19.97 ms, 50.08 frames/s, with overlapping windows. The FFT runs for 468 µs (scope) | Met |
-| The FPGA receives audio from the microphone with an I2S receiver | 18-bit samples at 46.875 kHz (3 MHz bit clock), summed in groups of 3 to 15.625 kHz. Tones played into the mic land in the right bin (below) | Met |
-| The FPGA sends FFT results to the MCU over SPI | 514-word frame in 2.858 ms, 8,224 clocks (scope). 125,000 frames received, 0 bad. The FPGA is the master at 3 MHz with no READY line, a change from the proposal | Met, design changed |
-| The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | A 10 s sweeping spectrogram of 0 to 7.8 kHz (30.5 Hz bins), with labeled time and kHz axes and a 1 kHz grid | Changed to spectrogram |
-| The display shows the peak frequency in Hz | Not shown. The spectrogram shows the whole spectrum over time | Dropped |
+| The FPGA runs a 512-point FFT every 20 ms on continuous audio | A new FFT every 312 samples at 15.625 kHz: every 19.97 ms, 50.08 frames/s, with overlapping windows. Measured at 50 frames/s on the chip select pin (PA9), with a 19.89 ms chip select cycle. The FFT runs for 468 µs (scope) | Met |
+| The FPGA receives audio from the microphone with an I2S receiver | 18-bit samples at 46.875 kHz (3 MHz bit clock), summed in groups of 3 to 15.625 kHz. A testbench showed `i2s_receiver` shifting in each bit on `sample_en`, MSB first. On hardware, the FFT output was sent over USART to a Python script, and tones played into the mic showed up at the right frequencies (below) | Met |
+| The FPGA sends FFT results to the MCU over SPI | Scope captures show 8,224 clocks per frame (514 words × 16 bits: a sync word, a header word and 512 words of FFT data) and the sync word `A55A` in the first word. A frame takes 2.858 ms. 125,000 frames received, 0 bad. The FPGA is the master at 3 MHz with no READY line, a change from the proposal | Met, design changed |
+| The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | A 10 s sweeping spectrogram instead of a bar graph: time on the x axis, 0 to 7.8 kHz on the y axis in 256 bins of 30.5 Hz, with labeled axes and a 1 kHz grid. The top frequency is half of the 15.625 kHz sample rate | Changed to spectrogram |
+| The display shows the peak frequency in Hz | The peak readout was removed when the display changed to a spectrogram. Frequencies are read from the labeled kHz axis | Dropped |
 | The display refresh starts within 750 ms of the end of an audio frame | A frame waits 198 ms on average and 219 ms at most for the strip that draws it to start (measured, 280 strips) | Met |
-| A new spectrum is fully drawn within 2 s | About 0.45 s: the sum of the measured worst-case wait (219 ms), strip send (51 ms) and A2 refresh (171 ms). Not measured end to end | Met |
+| A new spectrum is fully drawn within 2 s | A strip is fully on screen about 0.45 s after its audio frame ends: the measured worst-case wait (219 ms), strip send (51 ms) and A2 refresh (171 ms). Not measured end to end. The full plot clear at the end of a sweep takes 1.29 s, including a GC16 refresh | Met |
 | The MCU writes each image to the display over SPI with DMA in under 1 s | The full-screen image at boot is sent in 316 ms. A strip is sent in 51 ms (measured) | Met |
 
 : Results against the proposal's specifications
-
-The display times were measured with `micros()` in a test build of the
-firmware. Frames that arrive during the 1.29 s clear at the end of a sweep are
-not drawn. The FFT and SPI transfer add about 3.3 ms before a frame reaches
-the MCU.
 
 ## FPGA FFT on Hardware
 
@@ -73,65 +34,6 @@ each input frame and all 512 FFT outputs to a PC over the UPduino's USB serial
 port. The notebook `fpga/model/hw_fft_full.ipynb` compared the hardware output
 with `fpga/model/fft_fixed.py`, a Python model that copies the FFT's
 fixed-point arithmetic exactly, and with numpy's floating-point FFT.
-
-::: {.callout-note}
-These captures were made with an earlier test top level, `mic_fft_test_top`
-(commit `444db54`), which had the same signal chain and FFT at the time but
-sent frames over USB serial instead of SPI. The final `fpga_top` sends frames
-only over SPI to the MCU. The FFT was later restructured (`parity_steer`, on
-the `fpga-simplified-final` branch), and that version was checked against the
-Python model in simulation (`fpga_top_tb` with `fft_spi_check.py`, see the
-[FPGA Design](fpga-design.qmd#fft) page).
-:::
-
-### Bit-exact check
-
-| Capture | Played | Frames | Output words checked | Words that differ |
-|---|---|---|---|---|
-| fft_quiet | Room noise | 48 | 24,576 | 0 |
-| fft_t1234 | 1234 Hz tone | 49 | 25,088 | 0 |
-| fft_twotone | 500 Hz and 2500 Hz | 49 | 25,088 | 0 |
-| fft_sweep | 100 Hz to 7 kHz sweep | 105 | 53,760 | 0 |
-| **Total** | | **251** | **128,512** | **0** |
-
-: Hardware FFT output against the bit-exact model
-
-### Accuracy against a floating-point FFT
-
-The signal to quantization noise ratio (SQNR) compares the hardware output with
-numpy's FFT of the same input, divided by 512 for the nine stage halvings.
-Rounding the twiddle factors to 16 bits and halving after every stage costs
-some precision. Quiet input loses the most, because quiet samples use only the
-low bits. Figure 1 shows one frame from each capture.
-
-| Capture | Input RMS (LSB) | SQNR min (dB) | SQNR median (dB) | SQNR max (dB) |
-|---|---|---|---|---|
-| fft_quiet | 119 | 12.6 | 13.8 | 19.7 |
-| fft_t1234 | 21,221 | 28.5 | 58.8 | 60.2 |
-| fft_twotone | 3,153 | 41.8 | 42.5 | 43.0 |
-| fft_sweep | 2,993 | 13.1 | 33.2 | 60.7 |
-
-: SQNR of the hardware FFT
-
-::: {.column-page}
-![Figure 1: One frame from each capture. Left: the 512 input samples the FPGA sent. Right: the FPGA's FFT magnitude (black) and numpy's (orange, dashed), with the played tones marked in red. The two curves lie on top of each other wherever the signal is above the hardware's noise floor.](images/results/hw_fft_vs_numpy.png){fig-alt="Three rows of plots. Row 1, fft_quiet frame 227: noisy input within plus or minus 300 LSB, and two spectra that agree up to about 5 kHz and differ in the noise below 0 dB. Row 2, fft_t1234 frame 53: a sine of about plus or minus 28,000 LSB, and two spectra that overlap exactly with a peak of about 80 dB at 1234 Hz. Row 3, fft_twotone frame 234: a two-tone input, and overlapping spectra with peaks at 500 Hz and 2500 Hz."}
-:::
-
-### Finding the played tone
-
-This check finds the loudest bin, in dB, of each frame. For each tone it counts the frames whose loudest bin is within one bin of the
-played frequency. In the two-tone capture the 2500 Hz tone was louder, so only
-it can be the loudest bin. Figure 2 shows the loudest bin following a sweep.
-
-| Capture | Played (Hz) | Expected bin | Bin center (Hz) | Frames with the loudest bin within ±1 |
-|---|---|---|---|---|
-| fft_t1234 | 1234 | 40 | 1224.2 | 49 / 49 |
-| fft_twotone | 2500 | 82 | 2509.6 | 49 / 49 |
-| fft_twotone | 500 (quieter tone) | 16 | 489.7 | 0 / 49 |
-
-: Peak bin on hardware
-
-![Figure 2: A 100 Hz to 7 kHz sweep through the hardware FFT. Left: every frame as one column, in dB. Right: the loudest bin in each frame, which climbs in a straight line on the log scale while the sweep plays (about 0.5 s to 5.9 s).](images/results/hw_fft_sweep.png){fig-alt="Left: a spectrogram from 0 to 7.8 kHz over 6.5 s, with a bright curve rising from about 100 Hz at 0 s to about 7 kHz at 6 s. Right: a scatter plot of the loudest bin per frame on a log frequency axis, forming a straight line from about 180 Hz at 0.5 s to about 7 kHz at 5.9 s, with scattered points before and after the sweep."}
 
 ## Timing Measurements
 
@@ -158,11 +60,6 @@ it can be the loudest bin. Figure 2 shows the loudest bin following a sweep.
 | Supply limit that froze the display | 0.135 A | none given | Bench supply current limit |
 
 : Timing measurements
-
-"Measured" without a tool named means `micros()` on the MCU in a test build.
-The internal oscillator runs 0.29% fast, so the firmware and the PC tools use
-the measured 15,669.7 Hz to label frequencies. The scope captures are on the
-[FPGA Design](fpga-design.qmd#spi_frame_tx) page.
 
 ## FPGA Resources
 

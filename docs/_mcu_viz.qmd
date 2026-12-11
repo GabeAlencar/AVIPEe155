@@ -180,12 +180,6 @@
   }
 
   blank(false);
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    for (var c2 = 0; c2 < SWEEP; c2++) cols[c2] = c2;
-    paint(0, PW, PW - 2);
-    cap.textContent = 'Frames from the FPGA become gray columns, drawn on the e-paper as a sweeping spectrogram.';
-    return;
-  }
   (async function () { while (true) await sweep(); })();
 })();
 </script>

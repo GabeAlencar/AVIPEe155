@@ -10,9 +10,7 @@ The FPGA does the audio work that has to keep up with the microphone. It reads
 18-bit samples from the SPH0645 microphone over I2S, adds each group of 3
 samples, removes the DC offset, and keeps the last 512 samples in a ring
 buffer. Every 20 ms it runs a 512-point FFT on those samples and sends the
-first 256 bins to the MCU over SPI. Every block runs on one 12 MHz clock from
-the iCE40's internal oscillator, and each block hands the next one a value with
-a one-clock valid strobe.
+first 256 bins to the MCU over SPI.
 
 The animation below steps through the chain one stage at a time, and Figure 1
 shows the top-level module.
@@ -58,14 +56,18 @@ falls, so it is read in slot 1 and the last data bit in slot 18.
 
 #### i2s_deserializer
 
-`i2s_deserializer` is an 18-bit shift register. `i2s_clkgen` gives it the
-current `slot` and a one-clock `sample_en` pulse in each slot, one `clk` after
-`bclk` falls, when `sd` has been stable for about 180 ns. The register shifts
-in `sd` only when `sample_en` is high and the slot is 1 to 18 of the left half.
-Each shift moves the word left and puts the new bit at the bottom, so after
-slot 18 the register holds the whole sample and `sample_valid` pulses for one
-`clk`. The shift register is the `sample` output and does not change until the
-next frame, so `sum_of_3` can read it any time before then. Figures 3 to 6 show
+`i2s_deserializer` turns the microphone's serial bits into one 18-bit sample
+using a shift register. `i2s_clkgen` tells it which slot is on the wire and
+pulses `sample_en` for one `clk` in each slot. The pulse comes one `clk` after
+`bclk` falls, when `sd` has been stable for about 180 ns.
+
+The sample arrives most significant bit first, in slots 1 to 18 of the left
+half of the frame. On each `sample_en` pulse in those slots, the register
+shifts left by one and puts the new bit from `sd` at the bottom. After slot 18
+it holds the whole sample, and `sample_valid` pulses for one `clk`.
+
+The register is also the `sample` output. It stays the same until the next
+frame, so `sum_of_3` can read it at any time before then. Figures 3 to 6 show
 the testbench waveforms.
 
 ![Figure 2: i2s_receiver. i2s_clkgen makes bclk and ws and tells the deserializer when to read sd and which bit it is.](images/fpga/bd_i2s_receiver.svg){fig-alt="Block diagram of i2s_receiver. u_i2s_clkgen drives the ws and bclk outputs and sends sample_en and slot[5:0] to u_i2s_deserializer, an 18-bit shift register that takes sd and drives sample[17:0] and sample_valid."}
@@ -170,7 +172,7 @@ about 4,600 clocks for `done`. It then reads out bins X[0] to X[255] one per
 clock to the output drivers. The input is real, so the other 256 bins are
 mirror images and are not sent. Each FFT stage shifts its result down by one
 bit (`STAGE_SHIFT = 1`), so the output is the FFT divided by 512 and never
-overflows (see the [midpoint report](midpoint.qmd#riskiest-element-update)).
+overflows.
 
 #### FSM
 
@@ -341,12 +343,6 @@ oscilloscope.
 
 The clock comes from the internal HSOSC, so it has no pin. The full wiring is
 on the [Hardware and BOM](documentation.qmd#schematics) page.
-
-::: {.callout-warning title="TODO (Gabe/Katie): pin file on main"}
-When merging `fpga-simplified-final` into `main`, make sure
-`fpga/Radiant/AVIPEe155/AVIPEe155.pdc` uses P21, P10 and P25 (that branch's
-`.pdc` does not yet) and says to turn on only those three SW7 switches.
-:::
 
 ## Resources and Timing
 
