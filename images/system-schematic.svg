@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 30 1420 640" font-family="'Times New Roman', Times, serif" role="img" aria-label="AVIPE full system schematic">
+<rect x="0" y="30" width="1420" height="640" fill="#fff"/>
+<rect x="110" y="60" width="170" height="330" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="195" y="84" font-size="18" text-anchor="middle" dominant-baseline="central">SPH0645</text>
+<text x="195" y="105" font-size="18" text-anchor="middle" dominant-baseline="central">I2S mic breakout</text>
+<rect x="450" y="60" width="230" height="470" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="565" y="84" font-size="18" text-anchor="middle" dominant-baseline="central">UPduino v3.1</text>
+<text x="565" y="105" font-size="18" text-anchor="middle" dominant-baseline="central">iCE40 UP5K</text>
+<rect x="820" y="60" width="270" height="470" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="955" y="84" font-size="18" text-anchor="middle" dominant-baseline="central">NUCLEO-L432KC</text>
+<text x="955" y="105" font-size="18" text-anchor="middle" dominant-baseline="central">STM32L432KC</text>
+<rect x="1220" y="60" width="170" height="470" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="1305" y="84" font-size="18" text-anchor="middle" dominant-baseline="central">6inch HD</text>
+<text x="1305" y="105" font-size="18" text-anchor="middle" dominant-baseline="central">e-Paper HAT</text>
+<text x="1305" y="126" font-size="18" text-anchor="middle" dominant-baseline="central">IT8951</text>
+<text x="52" y="112" font-size="16" text-anchor="middle" dominant-baseline="central">+3.3 V</text>
+<text x="52" y="94" font-size="13" text-anchor="middle" dominant-baseline="central">J3-2</text>
+<path d="M38,130 H66 M52,130 V145" stroke="#000" stroke-width="2.4" fill="none"/>
+<polyline points="52,145 52,170 110,170" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="122" y="170" font-size="15" text-anchor="start" dominant-baseline="central">3V</text>
+<polyline points="110,230 52,230 52,305" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="110,275 52,275" fill="none" stroke="#000" stroke-width="1.3"/>
+<circle cx="52" cy="275" r="4" fill="#000"/>
+<text x="122" y="230" font-size="15" text-anchor="start" dominant-baseline="central">GND</text>
+<text x="122" y="275" font-size="15" text-anchor="start" dominant-baseline="central">SEL</text>
+<path d="M38,305 H66 M43,312 H61 M48,319 H56" stroke="#000" stroke-width="2.4" fill="none"/>
+<text x="52" y="338" font-size="13" text-anchor="middle" dominant-baseline="central">J3-1</text>
+<polyline points="280,170 450,170" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="268" y="170" font-size="15" text-anchor="end" dominant-baseline="central">BCLK</text>
+<text x="462" y="170" font-size="15" text-anchor="start" dominant-baseline="central">P11 bclk</text>
+<text x="365" y="158" font-size="13" text-anchor="middle" dominant-baseline="central">J1-4</text>
+<polyline points="280,230 450,230" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="268" y="230" font-size="15" text-anchor="end" dominant-baseline="central">LRCL</text>
+<text x="462" y="230" font-size="15" text-anchor="start" dominant-baseline="central">P6 ws</text>
+<text x="365" y="218" font-size="13" text-anchor="middle" dominant-baseline="central">J1-5</text>
+<polyline points="280,290 450,290" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="268" y="290" font-size="15" text-anchor="end" dominant-baseline="central">DOUT</text>
+<text x="462" y="290" font-size="15" text-anchor="start" dominant-baseline="central">P48 sd</text>
+<text x="365" y="278" font-size="13" text-anchor="middle" dominant-baseline="central">J1-7</text>
+<polyline points="450,420 404,420" fill="none" stroke="#000" stroke-width="1.3"/>
+<circle cx="400" cy="420" r="4" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="462" y="420" font-size="15" text-anchor="start" dominant-baseline="central">P44 fft_busy</text>
+<text x="390" y="420" font-size="15" text-anchor="end" dominant-baseline="central">scope, J3-15</text>
+<polyline points="450,480 404,480" fill="none" stroke="#000" stroke-width="1.3"/>
+<circle cx="400" cy="480" r="4" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="462" y="480" font-size="15" text-anchor="start" dominant-baseline="central">P34 reset_b</text>
+<text x="390" y="480" font-size="15" text-anchor="end" dominant-baseline="central">push button SW0</text>
+<polyline points="680,170 820,170" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="668" y="170" font-size="15" text-anchor="end" dominant-baseline="central">spi_sck P21</text>
+<text x="832" y="170" font-size="15" text-anchor="start" dominant-baseline="central">PB3 SPI3_SCK</text>
+<polyline points="680,230 820,230" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="668" y="230" font-size="15" text-anchor="end" dominant-baseline="central">spi_mosi P10</text>
+<text x="832" y="230" font-size="15" text-anchor="start" dominant-baseline="central">PB5 SPI3_MOSI</text>
+<polyline points="680,290 820,290" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="668" y="290" font-size="15" text-anchor="end" dominant-baseline="central">spi_cs_b P25</text>
+<text x="832" y="290" font-size="15" text-anchor="start" dominant-baseline="central">PA9 cs_b</text>
+<text x="832" y="350" font-size="15" text-anchor="start" dominant-baseline="central">PB4 (driven low)</text>
+<polyline points="1090,150 1220,150" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="1078" y="150" font-size="15" text-anchor="end" dominant-baseline="central">SPI1_SCK PA5</text>
+<text x="1232" y="150" font-size="15" text-anchor="start" dominant-baseline="central">23 SCLK</text>
+<text x="1155" y="138" font-size="13" text-anchor="middle" dominant-baseline="central">J1-17</text>
+<polyline points="1090,200 1220,200" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="1078" y="200" font-size="15" text-anchor="end" dominant-baseline="central">SPI1_MOSI PA12</text>
+<text x="1232" y="200" font-size="15" text-anchor="start" dominant-baseline="central">19 MOSI</text>
+<text x="1155" y="188" font-size="13" text-anchor="middle" dominant-baseline="central">J3-10</text>
+<polyline points="1090,250 1220,250" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="1078" y="250" font-size="15" text-anchor="end" dominant-baseline="central">SPI1_MISO PA11</text>
+<text x="1232" y="250" font-size="15" text-anchor="start" dominant-baseline="central">21 MISO</text>
+<text x="1155" y="238" font-size="13" text-anchor="middle" dominant-baseline="central">J3-6</text>
+<polyline points="1090,300 1220,300" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="1078" y="300" font-size="15" text-anchor="end" dominant-baseline="central">CS PA8</text>
+<text x="1232" y="300" font-size="15" text-anchor="start" dominant-baseline="central">24 CS</text>
+<text x="1155" y="288" font-size="13" text-anchor="middle" dominant-baseline="central">J1-14</text>
+<polyline points="1090,350 1220,350" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="1078" y="350" font-size="15" text-anchor="end" dominant-baseline="central">HRDY PB0</text>
+<text x="1232" y="350" font-size="15" text-anchor="start" dominant-baseline="central">18 HRDY</text>
+<text x="1155" y="338" font-size="13" text-anchor="middle" dominant-baseline="central">J1-11</text>
+<polyline points="1090,400 1220,400" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="1078" y="400" font-size="15" text-anchor="end" dominant-baseline="central">RST PB1</text>
+<text x="1232" y="400" font-size="15" text-anchor="start" dominant-baseline="central">11 RST</text>
+<text x="1155" y="388" font-size="13" text-anchor="middle" dominant-baseline="central">J3-8</text>
+<polyline points="1090,450 1220,450" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="1078" y="450" font-size="15" text-anchor="end" dominant-baseline="central">+5V</text>
+<text x="1232" y="450" font-size="15" text-anchor="start" dominant-baseline="central">2 5V</text>
+<text x="1155" y="438" font-size="13" text-anchor="middle" dominant-baseline="central">J1-19</text>
+<polyline points="1090,495 1220,495" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="1078" y="495" font-size="15" text-anchor="end" dominant-baseline="central">GND</text>
+<text x="1232" y="495" font-size="15" text-anchor="start" dominant-baseline="central">6 GND</text>
+<text x="1155" y="483" font-size="13" text-anchor="middle" dominant-baseline="central">J1-18</text>
+<rect x="980" y="560" width="410" height="90" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="1185" y="583" font-size="17" text-anchor="middle" dominant-baseline="central">Gabe Alencar and Katie Latvakoski</text>
+<text x="1185" y="605" font-size="17" text-anchor="middle" dominant-baseline="central">AVIPE: Full System Schematic</text>
+<text x="1185" y="627" font-size="17" text-anchor="middle" dominant-baseline="central">12/10/26</text>
+</svg>

@@ -1,12 +1,47 @@
-/* css styles */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap");
+
+/* E-paper: paper, ink and gray. Blue marks the FPGA, green the MCU. */
+:root {
+  --paper: #fafaf8;
+  --ink: #1a1a1a;
+  --gray: #6b6b6b;
+  --rule: #dcdcd8;
+  --fpga: #1f5fad;
+  --mcu: #2e8b57;
+  --bs-body-font-family: "IBM Plex Sans", system-ui, sans-serif;
+  --bs-font-monospace: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+body, .navbar, .nav-footer {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--bs-body-font-family);
+}
+.navbar { border-bottom: 1px solid var(--ink); }
+.navbar .nav-link.active { text-decoration: underline; text-underline-offset: 0.4em; }
+
+h1, h2, h3, h4 { font-weight: 600; color: var(--ink); }
+h2 { border-bottom-color: var(--rule); }
+
+a, .sidebar nav[role="doc-toc"] ul > li > a.active { color: var(--fpga); }
+
+code, pre { font-family: var(--bs-font-monospace); }
+p code, li code, td code { color: var(--ink); background: #eeeeea; }
+
+figcaption, .figure-caption { color: var(--gray); }
+
+/* Tables and code-file boxes stay quiet */
+table { font-size: 0.95rem; }
+thead th { border-bottom: 1px solid var(--ink) !important; }
+div.callout-note.callout { border-left-color: var(--gray); }
+div.callout-note.callout > .callout-header { background: #f0f0ec; }
 
 /* FPGA design page: the short description under each module heading */
 .module-kind {
   display: inline-block;
   font-size: 0.85rem;
-  color: #1f3a5c;
-  background: #eaf2fc;
-  border-radius: 6px;
-  padding: 0.3rem 0.6rem;
+  color: var(--fpga);
+  border-left: 3px solid var(--fpga);
+  padding-left: 0.6rem;
   margin-bottom: 0.75rem;
 }

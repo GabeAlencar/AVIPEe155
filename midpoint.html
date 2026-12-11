@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.10.18">
+<meta name="generator" content="quarto-1.10.19">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -42,10 +42,13 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-172ba59bd5e0b52282274ba0c0cc16fc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-935f9a09bf7adb275a83d33aba450be4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -96,25 +99,52 @@ ul.task-list li input[type="checkbox"] {
           <div class="collapse navbar-collapse" id="navbarCollapse">
             <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
-    <a class="nav-link" href="./proposal.html"> 
-<span class="menu-text">Project Proposal</span></a>
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./documentation.html"> 
+<span class="menu-text">Hardware and BOM</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./fpga-design.html"> 
+<span class="menu-text">FPGA Design</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./mcu-design.html"> 
+<span class="menu-text">MCU Design</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./results.html"> 
+<span class="menu-text">Results</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="./team.html"> 
 <span class="menu-text">Team</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link active" href="./midpoint.html" aria-current="page"> 
-<span class="menu-text">Midpoint Checkoff</span></a>
+    <a class="nav-link" href="./references.html"> 
+<span class="menu-text">References</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./fpga-design.html"> 
-<span class="menu-text">FPGA Design</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-project-history" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Project History</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-project-history">    
+        <li>
+    <a class="dropdown-item" href="./proposal.html">
+ <span class="dropdown-text">Project Proposal</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="./midpoint.html">
+ <span class="dropdown-text">Midpoint Checkoff</span></a>
+  </li>  
+    </ul>
+  </li>
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
-    <a href="https://github.com/GabeAlencar/AVIPEe155" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+    <a href="https://github.com/GabeAlencar/AVIPEe155/tree/final" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
 </div>
       </div> <!-- /container-fluid -->
     </nav>
@@ -169,9 +199,10 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="schematic" class="level2">
 <h2 class="anchored" data-anchor-id="schematic">Schematic</h2>
+<p>This is the wiring at the midpoint. The SPI pins to the MCU later moved to P21, P10 and P25 (see the <a href="./documentation.html#schematics">final schematic</a>).</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="images/mic-fpga-schematic.svg" class="img-fluid figure-img" alt="Schematic. The SPH0645 I2S microphone breakout's 3V pin connects to +3.3 V, and its GND and SEL pins connect to ground. BCLK connects to FPGA pin P11, LRCL to P6, and DOUT to P48 of the UPduino v3.1 iCE40 UP5K. On the right, the FPGA outputs spi_sck on P46, spi_mosi on P45, spi_cs_b on P3 and fft_busy on P44 as ports."></p>
+<p><a href="images/mic-fpga-schematic.svg" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Wiring between the SPH0645 microphone breakout and the UPduino. The SPI outputs to the MCU and fft_busy, a scope trigger that is high while the FFT runs, leave on the right."><img src="images/mic-fpga-schematic.svg" class="img-fluid figure-img" alt="Schematic. The SPH0645 I2S microphone breakout's 3V pin connects to +3.3 V, and its GND and SEL pins connect to ground. BCLK connects to FPGA pin P11, LRCL to P6, and DOUT to P48 of the UPduino v3.1 iCE40 UP5K. On the right, the FPGA outputs spi_sck on P46, spi_mosi on P45, spi_cs_b on P3 and fft_busy on P44 as ports."></a></p>
 <figcaption>Wiring between the SPH0645 microphone breakout and the UPduino. The SPI outputs to the MCU and fft_busy, a scope trigger that is high while the FFT runs, leave on the right.</figcaption>
 </figure>
 </div>
@@ -182,7 +213,7 @@ ul.task-list li input[type="checkbox"] {
 <h3 class="anchored" data-anchor-id="system-block-diagram">System Block Diagram</h3>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="images/system-block-diagram.svg" class="img-fluid figure-img" alt="System block diagram. An SPH0645 I2S microphone sends 18-bit samples to the iCE40 UP5K FPGA at a 3 MHz bit clock. Inside the FPGA, i2s_receiver feeds sum_of_3, then dc_removal, then a 512 by 16 ring_buffer, then the 512-point FFT (fft_controller and fft, with two RAMs, a butterfly, a twiddle ROM and an address generator), then the SPI driver (spi_frame_tx). The FPGA is the SPI master and sends a 514-word frame every 20 ms to the STM32L432KC MCU at 3 MHz over SCK, MOSI and CS. The MCU contains SPI3 with DMA, spectrum processing, drawing, and SPI1 with DMA, and drives the 6-inch ePaper display over SPI1 at 5 MHz."></p>
+<p><a href="images/system-block-diagram.svg" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="The whole system: the I2S microphone, the iCE40 UP5K FPGA, the STM32L432KC MCU and the ePaper display, with the protocol and clock rate on each link."><img src="images/system-block-diagram.svg" class="img-fluid figure-img" alt="System block diagram. An SPH0645 I2S microphone sends 18-bit samples to the iCE40 UP5K FPGA at a 3 MHz bit clock. Inside the FPGA, i2s_receiver feeds sum_of_3, then dc_removal, then a 512 by 16 ring_buffer, then the 512-point FFT (fft_controller and fft, with two RAMs, a butterfly, a twiddle ROM and an address generator), then the SPI driver (spi_frame_tx). The FPGA is the SPI master and sends a 514-word frame every 20 ms to the STM32L432KC MCU at 3 MHz over SCK, MOSI and CS. The MCU contains SPI3 with DMA, spectrum processing, drawing, and SPI1 with DMA, and drives the 6-inch ePaper display over SPI1 at 5 MHz."></a></p>
 <figcaption>The whole system: the I2S microphone, the iCE40 UP5K FPGA, the STM32L432KC MCU and the ePaper display, with the protocol and clock rate on each link.</figcaption>
 </figure>
 </div>
@@ -190,9 +221,9 @@ ul.task-list li input[type="checkbox"] {
 <section id="fpga-block-diagram" class="level3 page-columns page-full">
 <h3 class="anchored" data-anchor-id="fpga-block-diagram">FPGA Block Diagram</h3>
 <div class="page-columns page-full">
-<div class="quarto-figure quarto-figure-center page-columns page-full" style="width: 82%; justify-self: center;">
+<div class="quarto-figure quarto-figure-center page-columns page-full">
 <figure class="figure page-columns page-full">
-<p class="page-columns page-full"><img src="images/fpga/bd_fpga_top.svg" class="img-fluid figure-img column-screen-inset" alt="FPGA block diagram of fpga_top. The SPH0645 microphone connects to u_i2s_receiver through sd, bclk and ws. u_i2s_receiver sends sample[17:0] and sample_valid to u_sum_of_3, which sends sum[19:0] and sum_valid to u_dc_removal, which sends pcm[15:0] and pcm_valid to u_ring_buffer. u_fft_controller, which contains the 512-point fft, reads the ring buffer with read_index and read_data on frame_ready, and writes bins with bin_we, bin_addr, bin_data, bins_done and frame_num to u_spi_frame_tx, which drives spi_sck, spi_mosi and spi_cs_b as an SPI master at 3 MHz. u_hsosc divides 48 MHz by 4 for the 12 MHz clock."></p>
+<p class="page-columns page-full"><a href="images/fpga/bd_fpga_top.svg" class="lightbox page-columns page-full" data-gallery="quarto-lightbox-gallery-3" title="The FPGA part of the system block diagram. Each box is one module instance and each arrow is a signal between them, from the microphone pins on the left to the SPI pins on the right. The internal HSOSC oscillator gives the 12 MHz clock that every block runs on."><img src="images/fpga/bd_fpga_top.svg" class="img-fluid figure-img column-screen-inset" style="width: 82%; justify-self: center;" alt="FPGA block diagram of fpga_top. The SPH0645 microphone connects to u_i2s_receiver through sd, bclk and ws. u_i2s_receiver sends sample[17:0] and sample_valid to u_sum_of_3, which sends sum[19:0] and sum_valid to u_dc_removal, which sends pcm[15:0] and pcm_valid to u_ring_buffer. u_fft_controller, which contains the 512-point fft, reads the ring buffer with read_index and read_data on frame_ready, and writes bins with bin_we, bin_addr, bin_data, bins_done and frame_num to u_spi_frame_tx, which drives spi_sck, spi_mosi and spi_cs_b as an SPI master at 3 MHz. u_hsosc divides 48 MHz by 4 for the 12 MHz clock."></a></p>
 <figcaption>The FPGA part of the system block diagram. Each box is one module instance and each arrow is a signal between them, from the microphone pins on the left to the SPI pins on the right. The internal HSOSC oscillator gives the 12 MHz clock that every block runs on.</figcaption>
 </figure>
 </div>
@@ -203,20 +234,20 @@ ul.task-list li input[type="checkbox"] {
 <div class="page-columns page-full">
 <div class="quarto-figure quarto-figure-center page-columns page-full">
 <figure class="figure page-columns page-full">
-<p class="page-columns page-full"><img src="images/fpga/bd_fft.svg" class="img-fluid figure-img column-page" alt="Block diagram of fft. fft_agu takes clk, done, reset and enable and produces adrA, adrB, twiddleadr, bfly_we and load. Multiplexers pick the addresses and write data for two singleport_RAM banks, bank0 and bank1, from the load path (rd and the bit-reversed rd_adr from reverseaddr) or from the butterfly outputs. The RAM outputs rd0 and rd1 feed fft_butterfly through multiplexers along with the twiddle from twiddle_rom, and aout and bout go back to the RAMs. An out_idx counter and a sel_pipe register pick which RAM drives the output wd."></p>
+<p class="page-columns page-full"><a href="images/fpga/bd_fft_redone.svg" class="lightbox page-columns page-full" data-gallery="quarto-lightbox-gallery-4" title="The 512-point FFT (fft). The address generator (fft_agu) steps through the butterflies, two single-port RAM banks hold the data, and fft_butterfly combines each pair with a twiddle factor from twiddle_rom. During loading, reverseaddr writes the input in bit-reversed order, and at the end the results are read out in order on wd."><img src="images/fpga/bd_fft_redone.svg" class="img-fluid figure-img column-page" alt="Block diagram of fft. fft_agu takes clk, done, reset and enable and produces adrA, adrB, twiddleadr, bfly_we and load. Multiplexers pick the addresses and write data for two singleport_RAM banks, bank0 and bank1, from the load path (rd and the bit-reversed rd_adr from reverseaddr) or from the butterfly outputs. The RAM outputs rd0 and rd1 feed fft_butterfly through multiplexers along with the twiddle from twiddle_rom, and aout and bout go back to the RAMs. An out_idx counter and a sel_pipe register pick which RAM drives the output wd."></a></p>
 <figcaption>The 512-point FFT (<code>fft</code>). The address generator (<code>fft_agu</code>) steps through the butterflies, two single-port RAM banks hold the data, and <code>fft_butterfly</code> combines each pair with a twiddle factor from <code>twiddle_rom</code>. During loading, <code>reverseaddr</code> writes the input in bit-reversed order, and at the end the results are read out in order on <code>wd</code>.</figcaption>
 </figure>
 </div>
 </div>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="images/fpga/bd_fft_agu.svg" class="img-fluid figure-img" alt="Block diagram of fft_agu with width 16 and M 9. enable and not done gate a counter cnt that counts to RAM_LAT, and bfly_we is high when cnt equals RAM_LAT. A flyInd register counts up to 2 to the M minus 1, minus 1, and an fftLevel register counts up each time flyInd wraps. flyInd and fftLevel feed adrcalc, which outputs adrA, adrB and twiddleadr."></p>
+<p><a href="images/fpga/bd_fft_agu.svg" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="The address generator (fft_agu). Counters track the butterfly index (flyInd) and the FFT level (fftLevel), and bfly_we enables a write once the RAM read latency (RAM_LAT) has passed. adrcalc turns the two counts into the RAM and twiddle addresses."><img src="images/fpga/bd_fft_agu.svg" class="img-fluid figure-img" alt="Block diagram of fft_agu with width 16 and M 9. enable and not done gate a counter cnt that counts to RAM_LAT, and bfly_we is high when cnt equals RAM_LAT. A flyInd register counts up to 2 to the M minus 1, minus 1, and an fftLevel register counts up each time flyInd wraps. flyInd and fftLevel feed adrcalc, which outputs adrA, adrB and twiddleadr."></a></p>
 <figcaption>The address generator (<code>fft_agu</code>). Counters track the butterfly index (<code>flyInd</code>) and the FFT level (<code>fftLevel</code>), and <code>bfly_we</code> enables a write once the RAM read latency (<code>RAM_LAT</code>) has passed. <code>adrcalc</code> turns the two counts into the RAM and twiddle addresses.</figcaption>
 </figure>
 </div>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="images/fpga/bd_fft_adrcalc.svg" class="img-fluid figure-img" alt="Block diagram of fft_agu_adrcalc with width 16 and M 9. FlyInd is shifted left by 1 to make tempA. tempA is shifted left by fftLevel and by M minus fftLevel and the two are ORed to make adrA. tempA combined with 1 makes tempB, which is shifted and ORed the same way to make adrB. A mask of 256 shifted right by fftLevel is ANDed with FlyInd to make twiddleAdr."></p>
+<p><a href="images/fpga/bd_fft_adrcalc.svg" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="The address calculation (fft_agu_adrcalc). flyInd is shifted left by one and rotated by fftLevel to give adrA, adrB is the same with its lowest bit set, and the twiddle address is flyInd masked by 256 >>> fftLevel."><img src="images/fpga/bd_fft_adrcalc.svg" class="img-fluid figure-img" alt="Block diagram of fft_agu_adrcalc with width 16 and M 9. FlyInd is shifted left by 1 to make tempA. tempA is shifted left by fftLevel and by M minus fftLevel and the two are ORed to make adrA. tempA combined with 1 makes tempB, which is shifted and ORed the same way to make adrB. A mask of 256 shifted right by fftLevel is ANDed with FlyInd to make twiddleAdr."></a></p>
 <figcaption>The address calculation (<code>fft_agu_adrcalc</code>). <code>flyInd</code> is shifted left by one and rotated by <code>fftLevel</code> to give <code>adrA</code>, <code>adrB</code> is the same with its lowest bit set, and the twiddle address is <code>flyInd</code> masked by <code>256 &gt;&gt;&gt; fftLevel</code>.</figcaption>
 </figure>
 </div>
@@ -635,6 +666,51 @@ ul.task-list li input[type="checkbox"] {
   });
   </script>
 </div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>AVIPE: Gabe Alencar and Katie Latvakoski, E155 Microprocessor-based Systems, Harvey Mudd College, Fall 2026</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
 
 
 

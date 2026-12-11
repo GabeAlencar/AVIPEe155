@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>MCU Design – AVIPE</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-935f9a09bf7adb275a83d33aba450be4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">AVIPE</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./documentation.html"> 
+<span class="menu-text">Hardware and BOM</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./fpga-design.html"> 
+<span class="menu-text">FPGA Design</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./mcu-design.html" aria-current="page"> 
+<span class="menu-text">MCU Design</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./results.html"> 
+<span class="menu-text">Results</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./team.html"> 
+<span class="menu-text">Team</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./references.html"> 
+<span class="menu-text">References</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-project-history" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Project History</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-project-history">    
+        <li>
+    <a class="dropdown-item" href="./proposal.html">
+ <span class="dropdown-text">Project Proposal</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./midpoint.html">
+ <span class="dropdown-text">Midpoint Checkoff</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+    <a href="https://github.com/GabeAlencar/AVIPEe155/tree/final" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction">Introduction</a></li>
+  <li><a href="#design-and-testing-methodology" id="toc-design-and-testing-methodology" class="nav-link" data-scroll-target="#design-and-testing-methodology">Design and Testing Methodology</a>
+  <ul class="collapse">
+  <li><a href="#code-flow" id="toc-code-flow" class="nav-link" data-scroll-target="#code-flow">Code Flow</a></li>
+  </ul></li>
+  <li><a href="#technical-documentation" id="toc-technical-documentation" class="nav-link" data-scroll-target="#technical-documentation">Technical Documentation</a>
+  <ul class="collapse">
+  <li><a href="#source-files" id="toc-source-files" class="nav-link" data-scroll-target="#source-files">Source Files</a></li>
+  <li><a href="#peripherals" id="toc-peripherals" class="nav-link" data-scroll-target="#peripherals">Peripherals</a></li>
+  <li><a href="#pin-assignments" id="toc-pin-assignments" class="nav-link" data-scroll-target="#pin-assignments">Pin Assignments</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">MCU Design</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introduction" class="level2">
+<h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
+<p>The STM32L432KC receives every FFT frame from the FPGA and draws the frames as a sweeping spectrogram on the e-paper display. Two things run at once. SPI3 and DMA2 receive a frame every 20 ms in the background, driven by an interrupt on the FPGA’s chip select. The main loop draws the newest frames as a narrow strip every 0.2 s with the IT8951’s fast A2 waveform. At the end of each 10 s sweep it clears the plot area with the slower GC16 waveform.</p>
+<p>The code is in <a href="https://github.com/GabeAlencar/AVIPEe155/tree/final/mcu/src"><code>mcu/src</code></a> and the build notes are in the <a href="https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/README.md">MCU README</a>.</p>
+</section>
+<section id="design-and-testing-methodology" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="design-and-testing-methodology">Design and Testing Methodology</h2>
+<section id="code-flow" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="code-flow">Code Flow</h3>
+<p>The animation below steps through what the MCU does with each frame.</p>
+<div class="column-page">
+<div class="mvz" id="mvz">
+<style>
+.mvz { border: 1px solid #dee2e6; border-radius: 10px; padding: 10px 12px 6px; margin: .5rem 0 1.5rem; background: #fff; overflow-x: auto; }
+.mvz svg { width: 100%; min-width: 760px; height: auto; display: block; margin: 0 auto; font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+.mvz .mvz-box { fill: #f7f8fa; stroke: #d5dbe1; stroke-width: 1.5; transition: fill .25s, stroke .25s; }
+.mvz .mvz-on .mvz-box { fill: #eaf1fd; stroke: #2f6fdb; stroke-width: 2.5; }
+.mvz .mvz-t { font-size: 15px; font-weight: 700; fill: #26313b; text-anchor: middle; }
+.mvz .mvz-s { font-size: 12px; fill: #5b6772; text-anchor: middle; }
+.mvz .mvz-a { font-size: 12px; fill: #5b6772; }
+.mvz .mvz-cap { font-size: 15px; fill: #26313b; text-anchor: middle; }
+.mvz .mvz-tr { transition: fill .15s, opacity .3s; }
+.mvz image { image-rendering: pixelated; image-rendering: crisp-edges; }
+</style>
+<svg viewbox="0 0 960 488" role="img" aria-label="Animation of the MCU: in the cs_b interrupt every 20 ms, a frame of 514 words arrives over SPI3 and DMA, the sync word is checked, each bin becomes a gray level from 0 to 255, and the column goes into a ring of 128 frames. Every 0.2 s the main loop dithers the new columns to black and white and sends the strip to the e-paper with an A2 update. Every 10 s a GC16 refresh clears the plot area.">
+  <defs><marker id="mvz-ah" viewbox="0 0 8 8" refx="7" refy="4" markerwidth="7" markerheight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#9aa5b1"></path></marker></defs>
+</svg>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('mvz'), svg = root.querySelector('svg'), NS = 'http://www.w3.org/2000/svg';
+  function el(p, tag, a, txt) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; p.appendChild(e); return e; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function gray(l) { var v = Math.round(255 - l); return 'rgb(' + v + ',' + v + ',' + v + ')'; }
+  var bay = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+
+  // five stages, centered: 5 x 150 + 4 x 30 = 870
+  var BW = 150, GAP = 30, X0 = 45, Y0 = 36, BH = 160;
+  var names = [['From the FPGA', 'SPI3 + DMA, 514 words'], ['Check', 'sync word A55A'], ['Gray levels', 'power → dB → 0 to 255'],
+               ['Frame ring', 'last 128 frames'], ['Draw a strip', 'dithered to 1 bit']];
+  var box = names.map(function (nm, i) {
+    var g = el(svg, 'g', {}), x = X0 + i * (BW + GAP);
+    el(g, 'rect', {class: 'mvz-box', x: x, y: Y0, width: BW, height: BH, rx: 10});
+    el(g, 'text', {class: 'mvz-t', x: x + BW / 2, y: Y0 + 26}, nm[0]);
+    el(g, 'text', {class: 'mvz-s', x: x + BW / 2, y: Y0 + BH - 14}, nm[1]);
+    if (i < 4) el(svg, 'line', {x1: x + BW + 3, y1: Y0 + BH / 2, x2: x + BW + GAP - 3, y2: Y0 + BH / 2, stroke: '#9aa5b1', 'stroke-width': 2, 'marker-end': 'url(#mvz-ah)'});
+    return {g: g, x: x, cx: x + BW / 2};
+  });
+  // who runs what
+  function bracket(x0, x1, text) {
+    el(svg, 'path', {d: 'M' + x0 + ' ' + (Y0 - 6) + ' v-6 H' + x1 + ' v6', stroke: '#b4bdc6', fill: 'none'});
+    el(svg, 'text', {class: 'mvz-s', x: (x0 + x1) / 2, y: Y0 - 18}, text);
+  }
+  bracket(box[0].x, box[2].x + BW, 'interrupt, every 20 ms');
+  bracket(box[4].x, box[4].x + BW, 'main loop, every 0.2 s');
+  var MY = Y0 + 84;
+  var cap;
+  function stage(i, text) { box.forEach(function (b, j) { b.g.classList.toggle('mvz-on', j === i); }); if (text) cap.textContent = text; }
+
+  // 1. words arriving
+  var words = [];
+  for (var r = 0; r < 4; r++) for (var c = 0; c < 6; c++)
+    words.push(el(svg, 'rect', {class: 'mvz-tr', x: box[0].cx - 47 + c * 16, y: MY - 32 + r * 16, width: 14, height: 13, rx: 2, fill: '#e3e7eb'}));
+
+  // 2. sync word check
+  var sync = el(svg, 'text', {class: 'mvz-tr', x: box[1].cx, y: MY + 2, 'font-size': 26, 'font-weight': 700, 'text-anchor': 'middle', fill: '#9aa5b1'}, 'A55A');
+  var tick = el(svg, 'text', {class: 'mvz-tr', x: box[1].cx, y: MY + 32, 'font-size': 22, 'font-weight': 700, 'text-anchor': 'middle', fill: '#2a9d5c', opacity: 0}, '✓');
+
+  // 3. gray levels, one cell per bin (24 drawn)
+  var NB = 24, LH = 3, lv = [], LT = MY - NB * LH / 2;
+  for (var k = 0; k < NB; k++) lv.push(el(svg, 'rect', {class: 'mvz-tr', x: box[2].cx - 9, y: LT + (NB - 1 - k) * LH, width: 18, height: LH, fill: '#fff'}));
+  el(svg, 'rect', {x: box[2].cx - 10, y: LT - 1, width: 20, height: NB * LH + 2, fill: 'none', stroke: '#c9d0d8'});
+
+  // 4. frame ring: 8 slots drawn
+  var N8 = 8, rc = document.createElement('canvas'); rc.width = N8; rc.height = NB;
+  var rctx = rc.getContext('2d'); rctx.fillStyle = '#fff'; rctx.fillRect(0, 0, N8, NB);
+  var RX = box[3].cx - 56, rimg = el(svg, 'image', {x: RX, y: LT, width: 112, height: NB * LH, preserveAspectRatio: 'none'});
+  var slots = [];
+  for (var s = 0; s < N8; s++) slots.push(el(svg, 'rect', {x: RX + s * 14, y: LT, width: 14, height: NB * LH, fill: 'none', stroke: '#c9d0d8'}));
+  function ringPut(f, l) {
+    for (var k = 0; k < NB; k++) { rctx.fillStyle = gray(l[k]); rctx.fillRect(f % N8, NB - 1 - k, 1, 1); }
+    rimg.setAttribute('href', rc.toDataURL());
+    slots.forEach(function (sl, j) { var me = j === f % N8; sl.setAttribute('stroke', me ? '#7b4fc9' : '#c9d0d8'); sl.setAttribute('stroke-width', me ? 2 : 1); });
+  }
+
+  // 5. a dithered patch: levels 0 to 255, left to right
+  var dc = document.createElement('canvas'); dc.width = 48; dc.height = 24;
+  var dctx = dc.getContext('2d'), di = dctx.createImageData(48, 24);
+  for (var y = 0; y < 24; y++) for (var x = 0; x < 48; x++) {
+    var L = x * 255 / 47, ink = L > bay[y & 3][x & 3] * 16 + 8, o = 4 * (y * 48 + x);
+    di.data[o] = di.data[o + 1] = di.data[o + 2] = ink ? 0 : 255; di.data[o + 3] = 255;
+  }
+  dctx.putImageData(di, 0, 0);
+  el(svg, 'image', {x: box[4].cx - 48, y: MY - 24, width: 96, height: 48, href: dc.toDataURL(), preserveAspectRatio: 'none'});
+  el(svg, 'rect', {x: box[4].cx - 48, y: MY - 24, width: 96, height: 48, fill: 'none', stroke: '#c9d0d8'});
+
+  // the e-paper, centered below
+  var SWEEP = 50, PER_TICK = 5, PW = SWEEP * 4, PH = NB * 4, SC = 2, DX = 480 - PW, DY = 244;
+  var cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+  var ctx = cv.getContext('2d');
+  el(svg, 'text', {class: 'mvz-t', x: 480, y: DY - 12}, 'E-paper');
+  var img = el(svg, 'image', {x: DX, y: DY, width: PW * SC, height: PH * SC, preserveAspectRatio: 'none'});
+  el(svg, 'rect', {x: DX - 1, y: DY - 1, width: PW * SC + 2, height: PH * SC + 2, fill: 'none', stroke: '#26313b', 'stroke-width': 2});
+  el(svg, 'text', {class: 'mvz-a', x: DX, y: DY + PH * SC + 16, 'text-anchor': 'start'}, '0 s');
+  el(svg, 'text', {class: 'mvz-a', x: DX + PW * SC, y: DY + PH * SC + 16, 'text-anchor': 'end'}, '10 s');
+  el(svg, 'text', {class: 'mvz-a', x: DX - 8, y: DY + PH * SC, 'text-anchor': 'end'}, '0 Hz');
+  el(svg, 'text', {class: 'mvz-a', x: DX - 8, y: DY + 10, 'text-anchor': 'end'}, '7.8 kHz');
+  var strip = el(svg, 'rect', {x: DX, y: DY, width: 0, height: PH * SC, fill: '#2f6fdb', opacity: 0});
+  cap = el(svg, 'text', {class: 'mvz-cap', x: 480, y: 478}, '');
+
+  // made-up sound, 96 rows of bins (1 px each on the screen): one continuous
+  // hummed melody across the whole sweep, a note every 5 frames gliding into
+  // the next, with its harmonics above it and a soft onset at each new note
+  var FB = PH;
+  var MEL = [9, 9, 11, 12, 11, 9, 8, 9, 12, 14, 9];      // fundamental, in rows of bins
+  function hash(a) { a = Math.sin(a * 12.9898) * 43758.5453; return a - Math.floor(a); }
+  function fine(t) {            // t in frames, fractional; level 0..255 per row of bins
+    var p = ((t % SWEEP) + SWEEP) % SWEEP, d = [];
+    for (var k = 0; k < FB; k++) d.push(hash(Math.floor(t * 4) * 97 + k) > .992 ? -60 : -80);
+    for (var k0 = 0; k0 < 3; k0++) d[k0] = Math.max(d[k0], -60);                 // low rumble
+    function tone(fc, a) { for (var k = Math.max(0, Math.floor(fc - 3)); k <= Math.min(FB - 1, Math.ceil(fc + 3)); k++) d[k] = Math.max(d[k], a - 7 * (k - fc) * (k - fc)); }
+    var n = Math.floor(p / 5), u = p / 5 - n;               // note n, u = 0..1 through it
+    var g = u < .8 ? 0 : (u - .8) / .2, s = g * g * (3 - 2 * g);   // glide over the last 20%
+    var f0 = MEL[n] + (MEL[n + 1] - MEL[n]) * s + 0.15 * Math.sin(p * 2.1);   // with vibrato
+    var swell = 1 - 0.35 * Math.abs(u - 0.45);            // each note swells a little
+    for (var h = 1; h <= 6; h++) tone(h * f0, -18 - 3 * h - 10 * (1 - swell));
+    if (u < .08) for (var k1 = 0; k1 < FB; k1++) d[k1] = Math.max(d[k1], -52 - 0.15 * k1);   // onset
+    return d.map(function (x) { var q = (x + 67) * 255 / 42.5; return q < 0 ? 0 : q > 255 ? 255 : Math.floor(q); });
+  }
+  function levels(f) {          // the 24 cells shown in the boxes: loudest of each 4 rows
+    var l = fine(f), out = [];
+    for (var k = 0; k < NB; k++) out.push(Math.max(l[4 * k], l[4 * k + 1], l[4 * k + 2], l[4 * k + 3]));
+    return out;
+  }
+  var cols = [];                // frame number drawn in each sweep column
+  function paint(x0, x1, bar) {
+    var im = ctx.getImageData(x0, 0, x1 - x0, PH), cache = {};
+    for (var x = x0; x < x1; x++) { var c = cols[x >> 2]; if (c !== undefined) cache[x] = fine(c + (x & 3) / 4); }
+    for (var y = 0; y < PH; y++) {
+      var bin = FB - 1 - y;
+      for (var x = x0; x < x1; x++) {
+        var l = cache[x], ink = (x >= bar && x < bar + 2) || (l && l[bin] > bay[y & 3][x & 3] * 16 + 8);
+        var o = 4 * (y * (x1 - x0) + x - x0); im.data[o] = im.data[o + 1] = im.data[o + 2] = ink ? 0 : 255; im.data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(im, x0, 0); img.setAttribute('href', cv.toDataURL());
+  }
+  function blank(black) { ctx.fillStyle = black ? '#000' : '#fff'; ctx.fillRect(0, 0, PW, PH); img.setAttribute('href', cv.toDataURL()); }
+
+  var f = 0;
+  async function frame(slow) {
+    var l = levels(f);
+    words.forEach(function (w) { w.setAttribute('fill', '#e3e7eb'); });
+    sync.setAttribute('fill', '#9aa5b1'); tick.setAttribute('opacity', 0);
+    stage(0, slow ? 'A new FFT frame arrives from the FPGA every 20 ms, and DMA stores it.' : '');
+    for (var w = 0; w < words.length; w++) { words[w].setAttribute('fill', w === 0 ? '#2a9d5c' : '#2f6fdb'); if (slow) await wait(40); }
+    await wait(slow ? 600 : 40);
+    stage(1, slow ? 'The interrupt checks that the frame starts with the sync word.' : '');
+    sync.setAttribute('fill', '#2a9d5c'); tick.setAttribute('opacity', 1);
+    await wait(slow ? 1400 : 40);
+    stage(2, slow ? 'Each bin becomes a gray level: loud is black, quiet is white.' : '');
+    for (var k = 0; k < NB; k++) { lv[k].setAttribute('fill', gray(l[k])); if (slow) await wait(45); }
+    await wait(slow ? 800 : 40);
+    stage(3, slow ? 'The column goes into the frame ring for the main loop to draw.' : '');
+    ringPut(f, l);
+    await wait(slow ? 1300 : 50);
+    f++;
+    return f - 1;
+  }
+
+  async function sweep() {
+    blank(false); cols = [];
+    for (var col = 0; col < SWEEP; col += PER_TICK) {
+      var slow = col === 0, l = [];
+      if (!slow) cap.textContent = 'Every 0.2 s the newest columns are drawn as one strip.';
+      for (var j = 0; j < PER_TICK; j++) l.push(await frame(slow && j === 0));
+      stage(4, slow ? 'Every 0.2 s the main loop dithers the new columns and sends the strip.' : '');
+      for (var j2 = 0; j2 < l.length; j2++) cols[col + j2] = l[j2];
+      var sx0 = col * 4, sx1 = Math.min(PW, (col + PER_TICK) * 4 + 6);
+      strip.setAttribute('x', DX + sx0 * SC); strip.setAttribute('width', (sx1 - sx0) * SC); strip.setAttribute('opacity', .18);
+      await wait(slow ? 1800 : 200);
+      paint(sx0, sx1, (col + PER_TICK) * 4);
+      strip.setAttribute('opacity', 0);
+      await wait(slow ? 1500 : 120);
+    }
+    stage(-1, 'After 10 s a GC16 refresh clears the plot and the sweep starts again.');
+    await wait(1400);
+    blank(true); await wait(450);
+    blank(false); await wait(1300);
+  }
+
+  blank(false);
+  (async function () { while (true) await sweep(); })();
+})();
+</script>
+</div>
+<p>Figure 1 shows the main loop after boot, and Figure 2 shows the interrupt that runs at the end of every frame.</p>
+<div class="page-columns page-full">
+<div class="quarto-figure quarto-figure-center page-columns page-full">
+<figure class="figure page-columns page-full">
+<p class="page-columns page-full"><a href="images/mcu/main_loop.svg" class="lightbox page-columns page-full" data-gallery="quarto-lightbox-gallery-1" title="Figure 1: Main loop."><img src="images/mcu/main_loop.svg" class="img-fluid figure-img column-page" alt="Flowchart of the main loop. Boot sets up the 80 MHz clock, TIM2, the IT8951, SPI3 and DMA2, draws the background with GC16 and starts background receive on the cs_b interrupt. Every 0.2 s, if there are new frames, the strip is planned and drawn with A2. At the end of a 10 s sweep the plot area is cleared with GC16 and the next sweep starts. If the display times out, the MCU resets and boots again."></a></p>
+<figcaption>Figure 1: Main loop.</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="images/mcu/frame_irq.svg" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure 2: The cs_b interrupt, every 20 ms."><img src="images/mcu/frame_irq.svg" class="img-fluid figure-img" alt="Flowchart of the interrupt. If DMA is done and word 0 is A55A, spectrogram_push stores the dB level of 256 bins. Otherwise a bad frame is counted. Both paths then reset SPI3 and re-arm DMA for 514 words."></a></p>
+<figcaption>Figure 2: The cs_b interrupt, every 20 ms.</figcaption>
+</figure>
+</div>
+<p>The interrupt and the main loop share the frame ring in <code>spectrogram.c</code>. The interrupt writes a column and then increments a frame counter. The main loop reads columns up to that counter.</p>
+<p>The FPGA sends one frame every 312 samples. The firmware uses the measured sample rate of 15,669.7 Hz (<code>FS_HZ</code> in <code>config.h</code>), so a frame comes every 19.91 ms or 50.2 frames/s. The scope shows a 19.89 ms chip select cycle. A frame is on the wire for 2.858 ms, so SPI3 is idle for about 17 ms between frames. The main loop draws a strip every 0.2 s, so each strip holds about 10 new frames.</p>
+<section id="main.c" class="level4">
+<h4 class="anchored" data-anchor-id="main.c"><code>main.c</code></h4>
+<p><code>main()</code> sets up the 80 MHz clock (<code>configureFlash</code>, <code>configureClock</code>) and the TIM2 microsecond counter, then calls <code>it8951_init()</code>. If the display does not answer, it waits 1 s and resets the MCU to try again. It then calls <code>fpga_link_init()</code> and <code>run_spectrogram()</code>, which never returns.</p>
+<p><code>run_spectrogram()</code> draws the background (title, axes, labels, grid) on the whole screen with GC16, then calls <code>fpga_link_start_async(spectrogram_push)</code> so every frame from the FPGA goes into the ring from then on. The loop waits for the next 0.2 s tick and reads the newest frame number. If nothing new arrived, it skips the step. Next, it calls <code>spectrogram_plan_strip()</code> and sends the strip with the A2 refresh. At the end of a sweep, calls <code>spectrogram_plan_clear()</code> and redraws the plot area with GC16, then starts the next sweep. Every 5 s, prints the good and bad frame counts on the debug terminal.</p>
+<p>If any draw call returns 0 (the display timed out), <code>restart()</code> prints the reason and calls <code>NVIC_SystemReset()</code>.</p>
+</section>
+<section id="fpga_link.c" class="level4">
+<h4 class="anchored" data-anchor-id="fpga_link.c"><code>fpga_link.c</code></h4>
+<p>This file receives frames from the FPGA. The FPGA is the SPI master (<a href="./fpga-design.html#spi_frame_tx">spi_frame_tx</a>). It pulls <code>cs_b</code> low and sends 514 16-bit words in mode 0 at 3 MHz, MSB first.</p>
+<p><code>fpga_link_init()</code> turns on SPI3 and DMA2, puts PB3 and PB5 on SPI3, makes PA9 (<code>cs_b</code>) an input with a pull-up, and points DMA2 channel 1 at SPI3. It also drives PB4 low. PB4 sits between the clock and data wires in the ribbon cable, and grounding it stopped crosstalk that double-clocked the 1 bits. <code>fpga_link_start_async()</code> saves the callback, waits for the end of a frame, and enables the interrupt on the rising edge of <code>cs_b</code>.</p>
+<p><code>EXTI9_5_IRQHandler()</code> runs at the end of every frame. If DMA finished and word 0 is <code>0xA55A</code>, it counts a good frame and passes the buffer to <code>spectrogram_push()</code>. Otherwise it counts a bad frame. Then <code>arm()</code> resets SPI3 and reloads DMA for the next 514 words. Re-arming only in the gap between frames keeps every frame aligned to word boundaries.</p>
+</section>
+<section id="spectrogram.c" class="level4">
+<h4 class="anchored" data-anchor-id="spectrogram.c"><code>spectrogram.c</code></h4>
+<p>This file turns frames into ring columns and ring columns into strips of pixels. The plot is 1216 × 824 pixels. Time runs left to right over a 10 s sweep, and frequency runs from 0 Hz at the bottom to 7.8 kHz at the top.</p>
+<p><code>spectrogram_push()</code> runs in the interrupt. For each of the 256 bins it applies a Hamming window, computes the level in dB relative to a full-scale sine, and maps −72 dB to −29.5 dB onto levels 0 (white) to 255 (black). The FPGA does not window the samples, so the window is applied to the bins instead: Xw[k] = 0.54 X[k] − 0.23 (X[k−1] + X[k+1]) (Lyons, Section 13.3, in <a href="./references.html">References</a>). The new column goes into a 128-frame ring, and the frame counter is updated only after it is written, so the main loop never reads a half-written column.</p>
+<p><code>spectrogram_plan_strip()</code> decides what the next strip covers: the columns for the new frames, an 8-pixel black scan line, and a 28-pixel white gap ahead of it. Its edges are rounded out to multiples of 32 pixels, which 1-bit partial updates need. <code>spectrogram_strip_band()</code> then fills the strip. A2 only shows black and white, so each level is compared against a 4 × 4 Bayer dither threshold, and louder bins get denser ink. <code>spectrogram_plan_clear()</code> plans an empty plot for the end of a sweep.</p>
+</section>
+<section id="it8951-e-paper-driver" class="level4">
+<h4 class="anchored" data-anchor-id="it8951-e-paper-driver"><code>it8951.c</code></h4>
+<p>This is the driver for the IT8951 controller on the Waveshare 6-inch HAT, written from the IT8951 SPI programming guide and Waveshare’s example code. Every SPI transaction is chip select low, a 16-bit preamble (<code>0x6000</code> command, <code>0x0000</code> write, <code>0x1000</code> read), then 16-bit words. <code>HRDY</code> must be high before each preamble and before the data block.</p>
+<p><code>it8951_init()</code> sets up SPI1 at 5 MHz and DMA1 for transmit, resets the controller, reads the panel information, and clears the screen. <code>wait_ready()</code> polls <code>HRDY</code> and gives up after 3 s, so a stuck controller makes the draw call fail instead of hanging.</p>
+<p><code>it8951_draw_area_flags()</code> sends one rectangle and refreshes it. A full 1-bit image is 192,960 bytes and the MCU has only 64 KB of SRAM, so the image is drawn in bands with two buffers of 2,880 bytes. While DMA sends one band, the CPU draws the next one. It then sets 1-bit mode and starts the refresh with the requested waveform. <code>it8951_draw_area()</code> and <code>it8951_draw()</code> do the same and wait for the refresh to finish.</p>
+<p>Bring-up on the real panel needed four settings: <code>ROTATE_180</code> for the way the panel is mounted, <code>EPD_LSB_FIRST</code> for the bit order, the two gray levels in the opposite order from the guide, and VCOM, which is left as the controller reports it.</p>
+</section>
+<section id="config.h-and-frame.h" class="level4">
+<h4 class="anchored" data-anchor-id="config.h-and-frame.h"><code>config.h</code> and <code>frame.h</code></h4>
+<p><code>config.h</code> holds every setting that changed during bring-up: the pin assignments, the SPI1 clock divider, VCOM, the waveform mode numbers, the bit order, and the image size.</p>
+<p><code>frame.h</code> defines the frame the FPGA sends, 514 words starting with the sync word <code>0xA55A</code>.</p>
+<pre><code>word 0: A55A    word 1: {frame number, FFT stage shift}    words 2-513: re X[0], im X[0], ..., re X[255], im X[255]</code></pre>
+</section>
+<section id="other-files" class="level4">
+<h4 class="anchored" data-anchor-id="other-files">Other files</h4>
+<p><code>plot.c</code> draws the background (title, border, axes, and labels) one band at a time with the font in <code>font5x7.h</code>. It also draws the test screen used during bring-up. <code>timing.c</code> runs TIM2 as a 1 MHz counter for <code>micros()</code> and <code>delay_ms()</code>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="images/mcu/spectrogram.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figure 3: The display, rendered on a PC by the firmware’s drawing code (mcu/test/spectro_host.c) from FFT frames captured on the FPGA. A tone sweep runs for the first 6.5 s, followed by tones at 500 Hz and 2.5 kHz."><img src="images/mcu/spectrogram.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:80.0%" alt="Simulated e-paper screen titled AVIPE E155 SPECTROGRAM, with frequency from 0 to 7.8 kHz and time from 0 to 10 s. A dark curve rises from near 0 to 7 kHz over the first 6.5 s, then two flat lines at 500 Hz and 2.5 kHz run to the end."></a></p>
+</figure>
+</div>
+<figcaption>Figure 3: The display, rendered on a PC by the firmware’s drawing code (<code>mcu/test/spectro_host.c</code>) from FFT frames captured on the FPGA. A tone sweep runs for the first 6.5 s, followed by tones at 500 Hz and 2.5 kHz.</figcaption>
+</figure>
+</div>
+</section>
+</section>
+</section>
+<section id="technical-documentation" class="level2">
+<h2 class="anchored" data-anchor-id="technical-documentation">Technical Documentation</h2>
+<section id="source-files" class="level3">
+<h3 class="anchored" data-anchor-id="source-files">Source Files</h3>
+<table class="caption-top table">
+<caption>MCU source files</caption>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/config.h"><code>config.h</code></a></td>
+<td>Pins, display settings, image size, sample rate, the Hamming window, and the bring-up screens</td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/main.c"><code>main.c</code></a></td>
+<td>Boot, display init, the spectrogram loop, and the reset when the display stops answering</td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/fpga_link.c"><code>fpga_link.c</code></a></td>
+<td>SPI3 slave receive with DMA2, re-armed from the chip select interrupt (EXTI9) between frames</td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/frame.h"><code>frame.h</code></a></td>
+<td>The frame format the FPGA sends</td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/spectrogram.c"><code>spectrogram.c</code></a></td>
+<td>Windows each frame and stores it as 256 loudness levels in a ring, plans each strip, and draws it with dithering</td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/plot.c"><code>plot.c</code></a></td>
+<td>The spectrogram’s title, axes and labels, and the bring-up test screen, drawn one band of rows at a time</td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/it8951.c"><code>it8951.c</code></a></td>
+<td>IT8951 driver over SPI1 with DMA1</td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/timing.c"><code>timing.c</code></a></td>
+<td>TIM2 as a free-running 1 MHz counter for <code>micros()</code> and delays</td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/GabeAlencar/AVIPEe155/blob/final/mcu/src/font5x7.h"><code>font5x7.h</code></a></td>
+<td>Bitmap font for the labels</td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/GabeAlencar/AVIPEe155/tree/final/mcu/lib"><code>../lib/</code></a></td>
+<td>E155 lab libraries (GPIO, RCC, FLASH)</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="peripherals" class="level3">
+<h3 class="anchored" data-anchor-id="peripherals">Peripherals</h3>
+<table class="caption-top table">
+<caption>MCU peripherals</caption>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Peripheral</th>
+<th>Use</th>
+<th>Configuration</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RCC, FLASH</td>
+<td>System clock</td>
+<td>80 MHz system clock from the PLL (MSI 4 MHz, M = 1, N = 40, R = 2), with the flash wait states set first (<code>configureFlash</code>, <code>configureClock</code> from the E155 lab libraries)</td>
+</tr>
+<tr class="even">
+<td>SPI3</td>
+<td>FFT frames from the FPGA</td>
+<td>Slave, receive only, mode 0, MSB first, 16-bit words, software NSS. Reset and re-enabled between frames</td>
+</tr>
+<tr class="odd">
+<td>DMA2 channel 1</td>
+<td>SPI3 receive</td>
+<td>Request 3 (SPI3_RX), peripheral to memory, 16-bit, 514 transfers per frame</td>
+</tr>
+<tr class="even">
+<td>EXTI line 9</td>
+<td>End of frame</td>
+<td>PA9 (<code>cs_b</code>) rising edge, NVIC priority 2</td>
+</tr>
+<tr class="odd">
+<td>SPI1</td>
+<td>IT8951 display</td>
+<td>Master, mode 0, MSB first, 16-bit words, 80 MHz / 16 = 5 MHz</td>
+</tr>
+<tr class="even">
+<td>DMA1 channel 3</td>
+<td>SPI1 transmit</td>
+<td>Request 1 (SPI1_TX), memory to peripheral, 16-bit, one band of rows per transfer</td>
+</tr>
+<tr class="odd">
+<td>TIM2</td>
+<td>Timing</td>
+<td>Prescaler for a 1 MHz count, free running, read by <code>micros()</code></td>
+</tr>
+<tr class="even">
+<td>GPIO</td>
+<td>Display control</td>
+<td>PA8 chip select, PB1 reset (outputs), PB0 <code>HRDY</code> (input with pull-down, so an unplugged HAT reads as not ready). PB4 driven low</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="pin-assignments" class="level3">
+<h3 class="anchored" data-anchor-id="pin-assignments">Pin Assignments</h3>
+<table class="caption-top table">
+<caption>MCU pin assignments</caption>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Signal</th>
+<th>MCU pin</th>
+<th>Function</th>
+<th>Connects to</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>FPGA <code>sck</code></td>
+<td>PB3</td>
+<td>SPI3_SCK (AF6)</td>
+<td>FPGA P21 through SW7</td>
+</tr>
+<tr class="even">
+<td>FPGA <code>mosi</code></td>
+<td>PB5</td>
+<td>SPI3_MOSI (AF6)</td>
+<td>FPGA P10 through SW7</td>
+</tr>
+<tr class="odd">
+<td>FPGA <code>cs_b</code></td>
+<td>PA9</td>
+<td>GPIO input with pull-up, EXTI9</td>
+<td>FPGA P25 through SW7</td>
+</tr>
+<tr class="even">
+<td>Shield</td>
+<td>PB4</td>
+<td>GPIO output, driven low</td>
+<td>Nothing (ground between PB3 and PB5 in the ribbon cable)</td>
+</tr>
+<tr class="odd">
+<td>Display SCLK</td>
+<td>PA5</td>
+<td>SPI1_SCK (AF5)</td>
+<td>HAT pin 23, adapter J1-17</td>
+</tr>
+<tr class="even">
+<td>Display MOSI</td>
+<td>PA12</td>
+<td>SPI1_MOSI (AF5)</td>
+<td>HAT pin 19, adapter J3-10</td>
+</tr>
+<tr class="odd">
+<td>Display MISO</td>
+<td>PA11</td>
+<td>SPI1_MISO (AF5)</td>
+<td>HAT pin 21, adapter J3-6</td>
+</tr>
+<tr class="even">
+<td>Display CS</td>
+<td>PA8</td>
+<td>GPIO output</td>
+<td>HAT pin 24, adapter J1-14</td>
+</tr>
+<tr class="odd">
+<td>Display HRDY</td>
+<td>PB0</td>
+<td>GPIO input</td>
+<td>HAT pin 18, adapter J1-11</td>
+</tr>
+<tr class="even">
+<td>Display RST</td>
+<td>PB1</td>
+<td>GPIO output</td>
+<td>HAT pin 11, adapter J3-8</td>
+</tr>
+<tr class="odd">
+<td>5 V, GND</td>
+<td>+5V, GND</td>
+<td>Power</td>
+<td>HAT pins 2 and 6, adapter J1-19 and J1-18</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/gabealencar\.github\.io\/AVIPEe155\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>AVIPE: Gabe Alencar and Katie Latvakoski, E155 Microprocessor-based Systems, Harvey Mudd College, Fall 2026</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>
