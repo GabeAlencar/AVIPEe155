@@ -46,8 +46,8 @@ module fft_testbench
    // start of test: load `input_data`, `expected_out`, open output file, reset fft module.
    initial
      begin
-	$readmemh("test_in.mem", input_data);
-	$readmemh("gt_test_out.mem", expected_out);
+	$readmemh("test_in.memh", input_data);
+	$readmemh("gt_test_out.memh", expected_out);
         f = $fopen("test_out.txt", "w"); // write computed values.
         fd = $fopen("stages.txt", "w");         
 	idx=0; reset=1; #40; reset=0;

@@ -207,7 +207,7 @@ the bins as they come out during `READ`, so the next frame can start right
 away. Figure 11 shows the full chain loading one frame into the FFT.
 
 ::: {.callout-note collapse="true" title="Testbench waveforms"}
-![Figure 11: The full chain in fpga_top_tb loading one frame into the FFT. frame_ready pulses, read_index ramps from 0 to 511 over 512 clk, and read_data shows the 512 samples oldest first: a 1 kHz test tone from the microphone model, about 33 cycles in the 32.8 ms window.](images/fpga/fpga_top_frame.png){fig-alt="Questa waveform from 39.921 to 39.966 ms. frame_ready pulses once at the left. read_index is an analog ramp from 0 to 511. read_data is an analog tone of about 33 cycles."}
+![Figure 11: The full chain in fpga_top_tb loading one frame into the FFT. frame_ready pulses, read_index ramps from 0 to 511 over 512 clk, and read_data shows the 512 samples oldest first: the microphone model's 1 kHz tone plus a smaller 3.1 kHz tone on a DC offset, with about 33 cycles of the 1 kHz tone in the 32.8 ms window.](images/fpga/fpga_top_frame.png){fig-alt="Questa waveform from 39.921 to 39.966 ms. frame_ready pulses once at the left. read_index is an analog ramp from 0 to 511. read_data is an analog tone of about 33 cycles."}
 :::
 
 ::: {.callout-note collapse="true" title="fft_controller.sv"}

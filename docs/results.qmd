@@ -17,9 +17,9 @@ about 0.6 s.
 | Specification (from the proposal) | Result | Status |
 |---|---|---|
 | The FPGA runs a 512-point FFT every 20 ms on continuous audio | A new FFT every 312 samples at the measured 15,669.7 Hz: every 19.91 ms, 50.2 frames/s, with overlapping windows. The scope shows a 19.89 ms chip select cycle on PA9. The FFT runs for 468 µs (scope) | Met |
-| The FPGA receives audio from the microphone with an I2S receiver | 18-bit samples at 46.875 kHz (3 MHz bit clock), summed in groups of 3 to 15.625 kHz. A testbench showed `i2s_receiver` shifting in each bit on `sample_en`, MSB first. On hardware, an earlier build sent the FFT output to a PC over the USB serial port, and tones played into the mic showed up at the right frequencies (below) | Met |
-| The FPGA sends FFT results to the MCU over SPI | Scope captures show 8,224 clocks per frame (514 words × 16 bits: a sync word, a header word and 512 words of FFT data) and the sync word `A55A` in the first word. A frame takes 2.858 ms. 125,000 frames received, 0 bad. The FPGA is the master at 3 MHz with no READY line, a change from the proposal | Met, design changed |
-| The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | A 10 s sweeping spectrogram instead of a bar graph: time on the x axis, 0 to 7.8 kHz on the y axis in 256 bins of 30.5 Hz, with labeled axes and a 1 kHz grid. The top frequency is half of the 15.625 kHz sample rate | Changed to spectrogram |
+| The FPGA receives audio from the microphone with an I2S receiver | 18-bit samples at 46.875 kHz (3 MHz bit clock), summed in groups of 3 to 15.625 kHz. A testbench showed `i2s_receiver` shifting in each bit on `sample_en`, MSB first. On hardware, an earlier build sent the FFT output to a PC over the USB serial port, and tones played into the mic showed up at the right frequencies | Met |
+| The FPGA sends FFT results to the MCU over SPI | Scope captures show 8,224 clocks per frame (514 words × 16 bits: a sync word, a header word and 512 words of FFT data) and the sync word `A55A` in the first word. A frame takes 2.858 ms. 125,000 frames received, 0 bad. The FPGA is the master at 3 MHz with no READY line, a change from the proposal | Met |
+| The display shows a bar graph of 0 to 7.8 kHz with 254 bars and a labeled frequency axis | A 10 s sweeping spectrogram instead of a bar graph: time on the x axis, 0 to 7.8 kHz on the y axis in 256 bins of 30.6 Hz (30.5 Hz nominal), with labeled axes and a 1 kHz grid. The top frequency is half of the sample rate | Changed to spectrogram |
 | The display shows the peak frequency in Hz | The peak readout was removed when the display changed to a spectrogram. Frequencies are read from the labeled kHz axis | Dropped |
 | The display refresh starts within 750 ms of the end of an audio frame | A frame waits 198 ms on average and 219 ms at most for the strip that draws it to start (measured, 280 strips) | Met |
 | A new spectrum is fully drawn within 2 s | A strip is fully on screen about 0.45 s after its audio frame ends: the measured worst-case wait (219 ms), strip send (51 ms) and A2 refresh (171 ms). Not measured end to end. The full plot clear at the end of a sweep takes 1.29 s, including a GC16 refresh | Met |
@@ -34,7 +34,9 @@ used an earlier debug build that sent each input frame and all 512 FFT outputs
 to a PC over the UPduino's USB serial port. The final bitstream sends over SPI
 only. The notebook `fpga/model/hw_fft_full.ipynb` compared the hardware output
 with `fpga/model/fft_fixed.py`, a Python model that copies the FFT's
-fixed-point arithmetic exactly, and with numpy's floating-point FFT.
+fixed-point arithmetic exactly, and with numpy's floating-point FFT. The
+hardware matched the model on all 128,512 output words checked, and matched
+numpy wherever the signal was above the noise floor.
 
 ## Timing Measurements
 
@@ -44,7 +46,7 @@ fixed-point arithmetic exactly, and with numpy's floating-point FFT.
 | Sample rate after sum of 3 | 15,669.7 Hz | 15,625 Hz | Same measurement |
 | FFT bin width | 30.60 Hz | 30.52 Hz | fs / 512 |
 | FFT run time per frame (`fft_busy` high) | 468 µs | about 0.45 ms | Measured, scope |
-| SPI frame (`cs_b` low) | 2.858 ms | 2.74 ms (8,224 bits at 3 MHz) | Measured, scope |
+| SPI frame (`cs_b` low) | 2.858 ms | 2.78 ms (514 words of 65 clk at 12 MHz) | Measured, scope |
 | SCLK pulses per frame | 8,224 | 514 × 16 = 8,224 | Measured, scope |
 | Frames received over SPI | 125,000 good, 0 bad (about 40 min) | every frame | Measured, `fpga_link_good` and `fpga_link_bad` over J-Link |
 | Time a frame waits for its strip to start | 198 ms average, 219 ms max | under the 0.2 s step plus one frame | Measured, 280 strips |
@@ -71,7 +73,7 @@ multiply. Radiant 2026.1 reports a maximum clock of 12.214 MHz against the
 
 ## Simulation Results
 
-Each FPGA module has a testbench in `fpga/sim`, and the waveforms are on the
+Every FPGA module is covered by a testbench in `fpga/sim`, and the waveforms are on the
 [FPGA Design](fpga-design.qmd) page under each module. The MCU drawing code was
 tested on a PC with `mcu/test/spectro_host.c`, which runs the same `plot.c`
 and `spectrogram.c` on frames from a hardware capture and writes the screen

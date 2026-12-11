@@ -1,6 +1,6 @@
 # generate twiddle factors for an N-point FFT.
 # The real and imaginary parts are q-bit two's complement integers,
-# concatenated into a 'twiddle.vectors' file.
+# concatenated into a 'twiddle.tv' file.
 
 import numpy as np
 

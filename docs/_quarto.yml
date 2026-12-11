@@ -10,7 +10,7 @@ website:
   navbar:
     tools:
       - icon: github
-        href: https://github.com/GabeAlencar/AVIPEe155
+        href: https://github.com/GabeAlencar/AVIPEe155/tree/final
     left:
       - href: index.qmd
         text: Home

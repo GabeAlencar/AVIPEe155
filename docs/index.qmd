@@ -63,7 +63,7 @@ Figure 1 shows the system block diagram. The data flows in five main steps:
 | [Project History](proposal.qmd) | The original proposal and the midpoint checkoff |
 
 All source code is in the [AVIPEe155 GitHub
-repository](https://github.com/GabeAlencar/AVIPEe155). Its
-[README](https://github.com/GabeAlencar/AVIPEe155#readme) describes the
+repository](https://github.com/GabeAlencar/AVIPEe155/tree/final). Its
+[README](https://github.com/GabeAlencar/AVIPEe155/blob/final/README.md) describes the
 project, and the [Source Code](documentation.qmd#source-code) section lists
 each folder.

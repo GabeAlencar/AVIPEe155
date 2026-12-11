@@ -109,7 +109,7 @@ This is the driver for the IT8951 controller on the Waveshare 6-inch HAT,
 written from the IT8951 SPI programming guide and Waveshare's example code.
 Every SPI transaction is chip select low, a 16-bit preamble (`0x6000` command,
 `0x0000` write, `0x1000` read), then 16-bit words. `HRDY` must be high before
-each word.
+each preamble and before the data block.
 
 `it8951_init()` sets up SPI1 at 5 MHz and DMA1 for transmit, resets the
 controller, reads the panel information, and clears the screen.
@@ -148,7 +148,7 @@ time with the font in `font5x7.h`. It also draws the test screen used during
 bring-up. `timing.c` runs TIM2 as a 1 MHz counter for `micros()` and
 `delay_ms()`.
 
-![Figure 3: The display, rendered on a PC by the firmware's drawing code (`mcu/test/spectro_host.c`) from FFT frames captured on the FPGA. A tone sweep runs for the first 6.5 s, followed by tones at 500 Hz and 2.5 kHz.](images/mcu/spectrogram.png){width=80% fig-align="center" fig-alt="Simulated e-paper screen titled AVIPE E155 SPECTROGRAM, with frequency from 0 to 7.8 kHz and time from 0 to 10 s. A dark curve rises from near 0 to 7 kHz over the first 6 s, then two flat lines at 500 Hz and 2.5 kHz run to the end."}
+![Figure 3: The display, rendered on a PC by the firmware's drawing code (`mcu/test/spectro_host.c`) from FFT frames captured on the FPGA. A tone sweep runs for the first 6.5 s, followed by tones at 500 Hz and 2.5 kHz.](images/mcu/spectrogram.png){width=80% fig-align="center" fig-alt="Simulated e-paper screen titled AVIPE E155 SPECTROGRAM, with frequency from 0 to 7.8 kHz and time from 0 to 10 s. A dark curve rises from near 0 to 7 kHz over the first 6.5 s, then two flat lines at 500 Hz and 2.5 kHz run to the end."}
 
 ## Technical Documentation
 

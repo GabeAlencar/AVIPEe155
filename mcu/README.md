@@ -1,6 +1,6 @@
 # Display MCU (STM32L432KC)
 
-The MCU receives the FFT frames from the FPGA on SPI3 and draws them on the Waveshare 6inch HD e-Paper HAT (IT8951 controller, 1448 x 1072) as a sweeping spectrogram: time left to right over 10 s, frequency from 0 to 7.8 kHz bottom to top, loudness as dithered black.
+The MCU receives the FFT frames from the FPGA on SPI3 and draws them on the Waveshare 6inch HD e-Paper HAT (IT8951 controller, 1448 x 1072 panel, drawn at 1440 x 1072) as a sweeping spectrogram: time left to right over 10 s, frequency from 0 to 7.8 kHz bottom to top, loudness as dithered black.
 
 ## Files
 
@@ -11,13 +11,17 @@ The MCU receives the FFT frames from the FPGA on SPI3 and draws them on the Wave
 | `src/fpga_link.c` | SPI3 slave receive with DMA2 channel 1, re-armed from the cs_b interrupt (EXTI9) in the gap between frames. |
 | `src/frame.h` | The frame format the FPGA sends. |
 | `src/spectrogram.c` | Turns each frame into one column of loudness levels (in the interrupt, with the Hamming window), keeps the last 128, and draws the strip at the scan line. |
-| `src/plot.c` | Full-screen images 16 rows at a time, because the whole 190 KB image does not fit in the 64 KB SRAM: the spectrogram background (title, axes, grid) and the test screen. |
+| `src/plot.c` | Full-screen images 16 rows at a time, because the whole 193 KB (192,960-byte) image does not fit in the 64 KB SRAM: the spectrogram background (title, axes, grid) and the test screen. |
 | `src/it8951.c` | IT8951 driver over SPI1, with DMA1 channel 3 for the image data. Draws the next band while DMA sends the current one. |
 | `src/timing.c` | Microsecond clock from TIM2, and `delay_ms`. |
 | `src/font5x7.h` | 5 x 7 font for the labels. |
 | `lib/` | E155 lab libraries (GPIO, RCC, FLASH) from lab 6, with the PLL setup fixed and `pinResistor`, `pinAltFunction` and `pinSpeedHigh` added. |
 | `segger/avipe_display.emProject` | SEGGER Embedded Studio project. |
 | `test/` | PC preview of the spectrogram (`spectro_host.c`, `frame_from_capture.py`). |
+
+## Build and flash
+
+Open `segger/avipe_display.emProject` in SEGGER Embedded Studio and build the Debug configuration (Release also works). Download it with Target > Download over J-Link (SWD): the NUCLEO's ST-LINK must be reflashed as a J-Link, or use an external J-Link. `printf` goes to the Debug Terminal over RTT. Every 5 s the firmware prints the good and bad frame counts (`fpga_link_good`, `fpga_link_bad`).
 
 ## Wiring
 
@@ -46,7 +50,7 @@ For bring-up, `TEST_SCREEN_ONLY` shows a test screen instead.
 
 ## Display bring-up
 
-1. Read the VCOM value on the display's flat cable (for example `-1.53V`) and set `EPD_VCOM_MV` in `config.h` (1530 for that example).
+1. `EPD_VCOM_MV` in `config.h` is 0, which leaves VCOM as the controller reports it (printed at boot). To override it, set it to the value on the display's flat cable without the minus sign (1530 for `-1.53V`).
 2. Set `TEST_SCREEN_ONLY` to 1, build, and run. The debug terminal should print the panel size (1448 x 1072) and the firmware and LUT versions. If it times out, check the 5 V supply, the SPI switch, and HRDY (PB0 has a pull-down, so an unplugged HAT always times out).
 3. The screen should match the test pattern: a border, a diagonal from the top left to the bottom right, "TOP LEFT" and "BOTTOM RIGHT" in those corners, and a ruler with a mark every 8 pixels.
    - Text broken up in 8-pixel groups means the bit order is wrong: flip `EPD_LSB_FIRST`.
@@ -56,7 +60,7 @@ Fast updates use A2 (`EPD_MODE_FAST`), a black and white waveform. The spectrogr
 
 ## How the frame is received
 
-The FPGA is the SPI master (`spi_frame_tx.sv`). Every 20 ms it sends 514 16-bit words in mode 0 at 3 MHz, with cs_b low for the whole frame (about 2.7 ms):
+The FPGA is the SPI master (`spi_frame_tx.sv`). Every 20 ms it sends 514 16-bit words in mode 0 at 3 MHz, with cs_b low for the whole frame (2.858 ms measured; 514 words of 65 clocks at 12 MHz is 2.78 ms):
 
 ```
 A55A | {frame number, STAGE_SHIFT} | re X[0], im X[0], ..., re X[255], im X[255]
@@ -66,11 +70,11 @@ cs_b rising on PA9 at the end of a frame raises EXTI9. The interrupt hands the f
 
 ## Preview on a PC
 
-`spectro_host.c` runs `spectrogram.c` and `plot.c` on a PC and writes the image the display would show, from every frame in a capture. From `mcu/test`, in WSL or Linux:
+`spectro_host.c` runs `spectrogram.c` and `plot.c` on a PC and writes the image the display would show, from every frame in a capture. From `mcu/test`, in WSL or Linux (needs Python with numpy):
 
 ```bash
 gcc -O2 -I../src spectro_host.c ../src/spectrogram.c ../src/plot.c -lm -o spectro_host
-python frame_from_capture.py ../../fpga/model/captures/spi_live.bin --all | ./spectro_host > spectro.pgm
+python frame_from_capture.py ../../fpga/model/captures/fft_sweep.bin --all | ./spectro_host > spectro.pgm
 ```
 
-`frame_from_capture.py` reads captures in the current `fft_live.py` format (with a checksum). The older `fft_*.bin` captures use an earlier format and do not parse.
+The final bitstream sends frames over SPI only, so the captures come from earlier builds that also sent each FFT over the UPduino's USB serial port. `frame_from_capture.py` reads both of their formats: the `fft_*.bin` files in `fpga/model/captures` and `fft_live.py` recordings. `spectro_host` also reads the `spi.hex` that `fpga/sim/fpga_top_tb.sv` writes (`./spectro_host < spi.hex`).

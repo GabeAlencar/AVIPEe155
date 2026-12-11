@@ -80,8 +80,8 @@ SW7 settings, cable to the HAT) as `docs/images/photos/breadboard.jpg`.
 ## Source Code
 
 All HDL and firmware is in the [AVIPEe155 GitHub
-repository](https://github.com/GabeAlencar/AVIPEe155). The
-[README](https://github.com/GabeAlencar/AVIPEe155#readme) lists where to find
+repository](https://github.com/GabeAlencar/AVIPEe155/tree/final). The
+[README](https://github.com/GabeAlencar/AVIPEe155/blob/final/README.md) lists where to find
 things.
 
 | Folder | Contents |
