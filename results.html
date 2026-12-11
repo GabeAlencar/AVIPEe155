@@ -46,8 +46,6 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="site_libs/bootstrap/bootstrap-935f9a09bf7adb275a83d33aba450be4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script src="site_libs/quarto-contrib/videojs/video.min.js"></script>
-<link href="site_libs/quarto-contrib/videojs/video-js.css" rel="stylesheet">
 <script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -166,7 +164,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#timing-measurements" id="toc-timing-measurements" class="nav-link" data-scroll-target="#timing-measurements">Timing Measurements</a></li>
   <li><a href="#fpga-resources" id="toc-fpga-resources" class="nav-link" data-scroll-target="#fpga-resources">FPGA Resources</a></li>
   <li><a href="#simulation-results" id="toc-simulation-results" class="nav-link" data-scroll-target="#simulation-results">Simulation Results</a></li>
-  <li><a href="#photos-and-video" id="toc-photos-and-video" class="nav-link" data-scroll-target="#photos-and-video">Photos and Video</a></li>
+  <li><a href="#photos" id="toc-photos" class="nav-link" data-scroll-target="#photos">Photos</a></li>
   </ul>
 </nav>
     </div>
@@ -404,8 +402,8 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="anchored" data-anchor-id="simulation-results">Simulation Results</h2>
 <p>Every FPGA module is covered by a testbench in <code>fpga/sim</code>, and the waveforms are on the <a href="./fpga-design.html">FPGA Design</a> page under each module. The MCU drawing code was tested on a PC with <code>mcu/test/spectro_host.c</code>, which runs the same <code>plot.c</code> and <code>spectrogram.c</code> on frames from a hardware capture and writes the screen image to a file.</p>
 </section>
-<section id="photos-and-video" class="level2">
-<h2 class="anchored" data-anchor-id="photos-and-video">Photos and Video</h2>
+<section id="photos" class="level2">
+<h2 class="anchored" data-anchor-id="photos">Photos</h2>
 <div class="quarto-layout-panel" data-layout="[61,39]">
 <div class="quarto-layout-row quarto-layout-valign-top">
 <div class="quarto-layout-cell" style="flex-basis: 61.0%;justify-content: flex-start;">
@@ -419,14 +417,13 @@ ul.task-list li input[type="checkbox"] {
 <div class="quarto-layout-cell" style="flex-basis: 39.0%;justify-content: flex-start;">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="images/photos/breadboard.jpg" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="The wiring. The E155 dev board holds the NUCLEO-L432KC and the UPduino, and the ribbon cable goes to the breadboard adapter with the microphone breakout. The IT8951 driver board connects to the e-paper panel, which shows a QR code drawn with sound."><img src="images/photos/breadboard.jpg" class="img-fluid figure-img" alt="Top view of the prototype on a lab bench. On the left, the green E155 dev board with the NUCLEO-L432KC and the UPduino. A gray ribbon cable runs to a breadboard with the adapter board and the blue microphone breakout. Jumper wires connect the adapter to the blue Waveshare IT8951 driver board, whose orange flat cable goes to the e-paper panel. The panel shows the AVIPE E155 SPECTROGRAM plot with a QR code drawn between 2 and 9 s."></a></p>
-<figcaption>The wiring. The E155 dev board holds the NUCLEO-L432KC and the UPduino, and the ribbon cable goes to the breadboard adapter with the microphone breakout. The IT8951 driver board connects to the e-paper panel, which shows a QR code drawn with sound.</figcaption>
+<p><a href="images/photos/breadboard.jpg" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="The wiring: the dev board, the breadboard with the microphone, and the display driver."><img src="images/photos/breadboard.jpg" class="img-fluid figure-img" alt="Top view of the prototype on a lab bench. On the left, the green E155 dev board with the NUCLEO-L432KC and the UPduino. A gray ribbon cable runs to a breadboard with the adapter board and the blue microphone breakout. Jumper wires connect the adapter to the blue Waveshare IT8951 driver board, whose orange flat cable goes to the e-paper panel. The panel shows the AVIPE E155 SPECTROGRAM plot with a QR code drawn between 2 and 9 s."></a></p>
+<figcaption>The wiring: the dev board, the breadboard with the microphone, and the display driver.</figcaption>
 </figure>
 </div>
 </div>
 </div>
 </div>
-<div class="quarto-video"><video id="video_shortcode_videojs_video1" class="video-js vjs-default-skin vjs-big-play-centered vjs-fluid" controls="" preload="auto" data-setup="{}" title="AVIPE demonstration video"><source src="videos/demo.mp4"></video></div>
 
 
 </section>
@@ -846,7 +843,6 @@ ul.task-list li input[type="checkbox"] {
     </div>
   </div>
 </footer>
-<script>videojs(video_shortcode_videojs_video1);</script>
 <script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;

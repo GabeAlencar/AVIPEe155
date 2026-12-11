@@ -91,11 +91,11 @@
     "text": "Simulation Results\nEvery FPGA module is covered by a testbench in fpga/sim, and the waveforms are on the FPGA Design page under each module. The MCU drawing code was tested on a PC with mcu/test/spectro_host.c, which runs the same plot.c and spectrogram.c on frames from a hardware capture and writes the screen image to a file."
   },
   {
-    "objectID": "results.html#photos-and-video",
-    "href": "results.html#photos-and-video",
+    "objectID": "results.html#photos",
+    "href": "results.html#photos",
     "title": "Results",
-    "section": "Photos and Video",
-    "text": "Photos and Video\n\n\n\n\n\n\nThe finished prototype. The e-paper display shows a spectrogram, with the microphone breakout and its adapter board on top of the box.\n\n\n\n\n\n\n\nThe wiring. The E155 dev board holds the NUCLEO-L432KC and the UPduino, and the ribbon cable goes to the breadboard adapter with the microphone breakout. The IT8951 driver board connects to the e-paper panel, which shows a QR code drawn with sound."
+    "section": "Photos",
+    "text": "Photos\n\n\n\n\n\n\nThe finished prototype. The e-paper display shows a spectrogram, with the microphone breakout and its adapter board on top of the box.\n\n\n\n\n\n\n\nThe wiring: the dev board, the breadboard with the microphone, and the display driver."
   },
   {
     "objectID": "documentation.html",
@@ -158,14 +158,14 @@
     "href": "index.html",
     "title": "AVIPE",
     "section": "",
-    "text": "This E155 final project is a proof of concept for the audio processing and display link in AVIPE (Adaptive Voice-Integrated Picture Ecosystem). The device listens through a microphone and draws a spectrogram of what it hears on a 6-inch e-paper display. Time runs left to right across a 10 s sweep, frequency runs bottom to top, and louder sounds are darker.\nAn SPH0645 I2S MEMS microphone feeds an iCE40 UP5K FPGA, which filters the audio and runs a 512-point fixed-point FFT every 20 ms on the UP5K’s block RAM and DSP multipliers. The first 256 bins of each FFT are sent over SPI to an STM32L432KC microcontroller, which receives them in the background with DMA, converts them to dB, and draws the spectrogram on the display’s IT8951 controller over a second SPI port with DMA. The spectrum covers 0 to 7.8 kHz with 30.6 Hz bins.\n\n\n\n\n\n\nThe finished prototype. The e-paper display shows a spectrogram, with the microphone breakout and its adapter board on top of the box.\n\n\n\n\n\n\n\nThe wiring. The E155 dev board holds the NUCLEO-L432KC and the UPduino, and the ribbon cable goes to the breadboard adapter with the microphone breakout. The IT8951 driver board connects to the e-paper panel, which shows a QR code drawn with sound."
+    "text": "This E155 final project is a proof of concept for the audio processing and display link in AVIPE (Adaptive Voice-Integrated Picture Ecosystem). The device listens through a microphone and draws a spectrogram of what it hears on a 6-inch e-paper display. Time runs left to right across a 10 s sweep, frequency runs bottom to top, and louder sounds are darker.\nAn SPH0645 I2S MEMS microphone feeds an iCE40 UP5K FPGA, which filters the audio and runs a 512-point fixed-point FFT every 20 ms on the UP5K’s block RAM and DSP multipliers. The first 256 bins of each FFT are sent over SPI to an STM32L432KC microcontroller, which receives them in the background with DMA, converts them to dB, and draws the spectrogram on the display’s IT8951 controller over a second SPI port with DMA. The spectrum covers 0 to 7.8 kHz with 30.6 Hz bins.\n\n\n\n\n\n\nThe finished prototype. The e-paper display shows a spectrogram, with the microphone breakout and its adapter board on top of the box.\n\n\n\n\n\n\n\nThe wiring: the dev board, the breadboard with the microphone, and the display driver."
   },
   {
     "objectID": "index.html#abstract",
     "href": "index.html#abstract",
     "title": "AVIPE",
     "section": "",
-    "text": "This E155 final project is a proof of concept for the audio processing and display link in AVIPE (Adaptive Voice-Integrated Picture Ecosystem). The device listens through a microphone and draws a spectrogram of what it hears on a 6-inch e-paper display. Time runs left to right across a 10 s sweep, frequency runs bottom to top, and louder sounds are darker.\nAn SPH0645 I2S MEMS microphone feeds an iCE40 UP5K FPGA, which filters the audio and runs a 512-point fixed-point FFT every 20 ms on the UP5K’s block RAM and DSP multipliers. The first 256 bins of each FFT are sent over SPI to an STM32L432KC microcontroller, which receives them in the background with DMA, converts them to dB, and draws the spectrogram on the display’s IT8951 controller over a second SPI port with DMA. The spectrum covers 0 to 7.8 kHz with 30.6 Hz bins.\n\n\n\n\n\n\nThe finished prototype. The e-paper display shows a spectrogram, with the microphone breakout and its adapter board on top of the box.\n\n\n\n\n\n\n\nThe wiring. The E155 dev board holds the NUCLEO-L432KC and the UPduino, and the ribbon cable goes to the breadboard adapter with the microphone breakout. The IT8951 driver board connects to the e-paper panel, which shows a QR code drawn with sound."
+    "text": "This E155 final project is a proof of concept for the audio processing and display link in AVIPE (Adaptive Voice-Integrated Picture Ecosystem). The device listens through a microphone and draws a spectrogram of what it hears on a 6-inch e-paper display. Time runs left to right across a 10 s sweep, frequency runs bottom to top, and louder sounds are darker.\nAn SPH0645 I2S MEMS microphone feeds an iCE40 UP5K FPGA, which filters the audio and runs a 512-point fixed-point FFT every 20 ms on the UP5K’s block RAM and DSP multipliers. The first 256 bins of each FFT are sent over SPI to an STM32L432KC microcontroller, which receives them in the background with DMA, converts them to dB, and draws the spectrogram on the display’s IT8951 controller over a second SPI port with DMA. The spectrum covers 0 to 7.8 kHz with 30.6 Hz bins.\n\n\n\n\n\n\nThe finished prototype. The e-paper display shows a spectrogram, with the microphone breakout and its adapter board on top of the box.\n\n\n\n\n\n\n\nThe wiring: the dev board, the breadboard with the microphone, and the display driver."
   },
   {
     "objectID": "index.html#demonstration-video",
