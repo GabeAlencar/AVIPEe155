@@ -86,7 +86,10 @@ running, a display close-up with a known sound, and the wiring (can reuse the
 optional.
 :::
 
-::: {.callout-warning title="TODO (Gabe/Katie): video"}
-Embed the demo video here too (same as on the [home
-page](index.qmd#demonstration-video)).
-:::
+```{=html}
+<div class="demo-video">
+  <iframe src="https://drive.google.com/file/d/13bOEqvlh_dai5mQSrCQCQ9bPx3TWbT7p/preview" title="AVIPE demonstration video" allow="autoplay; fullscreen" allowfullscreen></iframe>
+</div>
+```
+
+[Open the video in Google Drive](https://drive.google.com/file/d/13bOEqvlh_dai5mQSrCQCQ9bPx3TWbT7p/view).

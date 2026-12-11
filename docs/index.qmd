@@ -29,12 +29,13 @@ board) as `docs/images/photos/hero.jpg` and replace this callout with it.
 
 ## Demonstration Video
 
-::: {.callout-warning title="TODO (Gabe/Katie): demo video"}
-Upload the demo video to the course Google Drive as
-`Alencar_Latvakoski_<VideoName>` (anyone with the link can view) and embed it
-here with `{{{< video https://drive.google.com/file/d/<FILE_ID>/preview >}}}`
-plus a plain link. Do not commit the video to the repository.
-:::
+```{=html}
+<div class="demo-video">
+  <iframe src="https://drive.google.com/file/d/13bOEqvlh_dai5mQSrCQCQ9bPx3TWbT7p/preview" title="AVIPE demonstration video" allow="autoplay; fullscreen" allowfullscreen></iframe>
+</div>
+```
+
+[Open the video in Google Drive](https://drive.google.com/file/d/13bOEqvlh_dai5mQSrCQCQ9bPx3TWbT7p/view).
 
 ## System Block Diagram
 
