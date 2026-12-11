@@ -79,13 +79,11 @@ tested on a PC with `mcu/test/spectro_host.c`, which runs the same `plot.c`
 and `spectrogram.c` on frames from a hardware capture and writes the screen
 image to a file.
 
-## Photos and Video
+## Photos
 
 ::: {layout="[61,39]" layout-valign="top"}
 ![The finished prototype. The e-paper display shows a spectrogram, with the microphone breakout and its adapter board on top of the box.](images/photos/hero.jpg){fig-alt="A black box with a teal sine wave and an orange line painted on its side. On top, an e-paper display stands on its edge showing the AVIPE E155 spectrogram plot with a partly drawn sweep, connected by a ribbon cable to a small adapter board, next to the blue microphone breakout."}
 
-![The wiring. The E155 dev board holds the NUCLEO-L432KC and the UPduino, and the ribbon cable goes to the breadboard adapter with the microphone breakout. The IT8951 driver board connects to the e-paper panel, which shows a QR code drawn with sound.](images/photos/breadboard.jpg){fig-alt="Top view of the prototype on a lab bench. On the left, the green E155 dev board with the NUCLEO-L432KC and the UPduino. A gray ribbon cable runs to a breadboard with the adapter board and the blue microphone breakout. Jumper wires connect the adapter to the blue Waveshare IT8951 driver board, whose orange flat cable goes to the e-paper panel. The panel shows the AVIPE E155 SPECTROGRAM plot with a QR code drawn between 2 and 9 s."}
+![The wiring: the dev board, the breadboard with the microphone, and the display driver.](images/photos/breadboard.jpg){fig-alt="Top view of the prototype on a lab bench. On the left, the green E155 dev board with the NUCLEO-L432KC and the UPduino. A gray ribbon cable runs to a breadboard with the adapter board and the blue microphone breakout. Jumper wires connect the adapter to the blue Waveshare IT8951 driver board, whose orange flat cable goes to the e-paper panel. The panel shows the AVIPE E155 SPECTROGRAM plot with a QR code drawn between 2 and 9 s."}
 :::
 
-
-{{< video videos/demo.mp4 title="AVIPE demonstration video" >}}
