@@ -6,6 +6,17 @@ author:
   - Katie Latvakoski
 ---
 
+```{=html}
+<figure class="sweep">
+  <div class="sweep-plot">
+    <div class="sweep-freq" aria-hidden="true"><span>7.8 kHz</span><span>0</span></div>
+    <img src="images/spectrogram-sweep.png" alt="Grayscale spectrogram of a test tone. A dark line rises from near the bottom left to near the top right as the tone sweeps from 100 Hz to 7 kHz.">
+  </div>
+  <div class="sweep-time" aria-hidden="true"><span>0 s</span><span>6.5 s</span></div>
+  <figcaption>A 100 Hz to 7 kHz test sweep, computed by the FPGA's FFT and shaded in 16 grays like the e-paper.</figcaption>
+</figure>
+```
+
 ## Abstract
 
 This E155 final project is a proof of concept for the audio processing and
