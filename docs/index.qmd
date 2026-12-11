@@ -22,20 +22,11 @@ converts them to dB, and draws the spectrogram on the display's IT8951
 controller over a second SPI port with DMA. The spectrum covers 0 to 7.8 kHz
 with 30.6 Hz bins.
 
-::: {.callout-warning title="TODO (Gabe/Katie): headline photo"}
-Add a photo of the finished device (display with a spectrogram, microphone, dev
-board) as `docs/images/photos/hero.jpg` and replace this callout with it.
-:::
+![The finished prototype. The e-paper display shows a spectrogram, with the microphone breakout and its adapter board on top of the box.](images/photos/hero.jpg){fig-alt="A black box with a teal sine wave and an orange line painted on its side. On top, an e-paper display stands on its edge showing the AVIPE E155 spectrogram plot with a partly drawn sweep, connected by a ribbon cable to a small adapter board, next to the blue microphone breakout."}
 
 ## Demonstration Video
 
-```{=html}
-<div class="demo-video">
-  <iframe src="https://drive.google.com/file/d/13bOEqvlh_dai5mQSrCQCQ9bPx3TWbT7p/preview" title="AVIPE demonstration video" allow="autoplay; fullscreen" allowfullscreen></iframe>
-</div>
-```
-
-[Open the video in Google Drive](https://drive.google.com/file/d/13bOEqvlh_dai5mQSrCQCQ9bPx3TWbT7p/view).
+{{< video videos/demo.mp4 title="AVIPE demonstration video" >}}
 
 ## System Block Diagram
 

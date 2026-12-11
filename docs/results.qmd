@@ -79,17 +79,12 @@ image to a file.
 
 ## Photos and Video
 
-::: {.callout-warning title="TODO (Gabe/Katie): photos of the finished design"}
-Add captioned photos (with `fig-alt`) to `docs/images/photos/`: the device
-running, a display close-up with a known sound, and the wiring (can reuse the
-[breadboard photo](documentation.qmd#breadboard)); bring-up photos are
-optional.
+![The finished prototype. The e-paper display shows a spectrogram, with the microphone breakout and its adapter board on top of the box.](images/photos/hero.jpg){fig-alt="A black box with a teal sine wave and an orange line painted on its side. On top, an e-paper display stands on its edge showing the AVIPE E155 spectrogram plot with a partly drawn sweep, connected by a ribbon cable to a small adapter board, next to the blue microphone breakout."}
+
+::: {.callout-warning title="TODO (Gabe/Katie): more photos"}
+Add captioned photos (with `fig-alt`) to `docs/images/photos/`: a display
+close-up with a known sound, and the wiring (can reuse the
+[breadboard photo](documentation.qmd#breadboard)).
 :::
 
-```{=html}
-<div class="demo-video">
-  <iframe src="https://drive.google.com/file/d/13bOEqvlh_dai5mQSrCQCQ9bPx3TWbT7p/preview" title="AVIPE demonstration video" allow="autoplay; fullscreen" allowfullscreen></iframe>
-</div>
-```
-
-[Open the video in Google Drive](https://drive.google.com/file/d/13bOEqvlh_dai5mQSrCQCQ9bPx3TWbT7p/view).
+{{< video videos/demo.mp4 title="AVIPE demonstration video" >}}
